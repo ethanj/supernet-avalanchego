@@ -386,9 +386,7 @@ func (vm *VMClient) NewHTTPHandler(ctx context.Context) (http.Handler, error) {
 	}
 
 	vm.conns = append(vm.conns, clientConn)
-	handler := ghttp.NewClient(httppb.NewHTTPClient(clientConn))
-
-	return handler, nil
+	return ghttp.NewClient(httppb.NewHTTPClient(clientConn)), nil
 }
 
 func (vm *VMClient) Connected(ctx context.Context, nodeID ids.NodeID, nodeVersion *version.Application) error {
