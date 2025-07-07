@@ -20,8 +20,7 @@ var (
 )
 
 type router struct {
-	lock sync.RWMutex
-	mux  *http.ServeMux
+	mux *http.ServeMux
 
 	routeLock      sync.Mutex
 	reservedRoutes set.Set[string]     // Reserves routes so that there can't be alias that conflict
@@ -44,9 +43,6 @@ func newRouter() *router {
 }
 
 func (r *router) ServeHTTP(writer http.ResponseWriter, request *http.Request) {
-	r.lock.RLock()
-	defer r.lock.RUnlock()
-
 	route, ok := request.Header[http.CanonicalHeaderKey(HTTPHeaderRoute)]
 	if !ok {
 		// If there is no routing header, fall-back to the legacy path-based
@@ -84,9 +80,6 @@ func (r *router) GetHandler(endpoint string) (http.Handler, error) {
 }
 
 func (r *router) AddHeaderRoute(route string, handler http.Handler) bool {
-	r.lock.Lock()
-	defer r.lock.Unlock()
-
 	_, ok := r.headerRoutes[route]
 	if ok {
 		return false
@@ -97,8 +90,6 @@ func (r *router) AddHeaderRoute(route string, handler http.Handler) bool {
 }
 
 func (r *router) AddRouter(endpoint string, handler http.Handler) error {
-	r.lock.Lock()
-	defer r.lock.Unlock()
 	r.routeLock.Lock()
 	defer r.routeLock.Unlock()
 
@@ -136,8 +127,6 @@ func (r *router) forceAddRouter(endpoint string, handler http.Handler) error {
 }
 
 func (r *router) AddAlias(base string, aliases ...string) error {
-	r.lock.Lock()
-	defer r.lock.Unlock()
 	r.routeLock.Lock()
 	defer r.routeLock.Unlock()
 
