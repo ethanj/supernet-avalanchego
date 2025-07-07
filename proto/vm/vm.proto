@@ -19,7 +19,7 @@ service VM {
   rpc SetState(SetStateRequest) returns (SetStateResponse);
   // Shutdown is called when the node is shutting down.
   rpc Shutdown(google.protobuf.Empty) returns (google.protobuf.Empty);
-  // Creates the HTTP handlers for custom chain network calls.
+  // Creates the HTTP handler for custom chain network calls.
   rpc NewHTTPHandler(google.protobuf.Empty) returns (NewHTTPHandlerResponse);
   rpc Connected(ConnectedRequest) returns (google.protobuf.Empty);
   rpc Disconnected(DisconnectedRequest) returns (google.protobuf.Empty);
