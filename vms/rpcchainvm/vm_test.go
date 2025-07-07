@@ -23,7 +23,16 @@ import (
 	"github.com/ava-labs/avalanchego/vms/rpcchainvm/runtime"
 	"github.com/ava-labs/avalanchego/vms/rpcchainvm/runtime/subprocess"
 
+	"github.com/ava-labs/avalanchego/api/metrics"
 	vmpb "github.com/ava-labs/avalanchego/proto/pb/vm"
+	"github.com/ava-labs/avalanchego/snow/engine/enginetest"
+	"github.com/ava-labs/avalanchego/snow/engine/snowman/block/blocktest"
+	"github.com/ava-labs/avalanchego/utils"
+	"github.com/ava-labs/avalanchego/utils/resource"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/test/bufconn"
+	"net"
+	"net/http"
 )
 
 const (
@@ -197,6 +206,65 @@ func TestRuntimeSubprocessBootstrap(t *testing.T) {
 				stopper.Stop(ctx)
 			}
 			test.assertErr(require, err)
+		})
+	}
+}
+
+func TestNewHTTPHandler(t *testing.T) {
+	tests := []struct {
+		name    string
+		handler http.Handler
+		wantErr error
+	}{
+		{
+			name:    "non-nil handler",
+			handler: http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}),
+		},
+		{
+			name: "nil handler",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			require := require.New(t)
+
+			grpcServer := grpc.NewServer()
+			listener := bufconn.Listen(1024)
+
+			serverVM := &blocktest.VM{
+				VM: enginetest.VM{
+					NewHTTPHandlerF: func(context.Context) (http.Handler, error) {
+						return tt.handler, nil
+					},
+				},
+			}
+
+			server := NewServer(serverVM, utils.NewAtomic[bool](false))
+			vmpb.RegisterVMServer(grpcServer, server)
+
+			go func() {
+				_ = grpcServer.Serve(listener)
+			}()
+
+			cc, err := grpc.DialContext(context.Background(), "bufnet",
+				grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) {
+					return listener.Dial()
+				}),
+				grpc.WithInsecure(),
+			)
+			require.NoError(err)
+
+			client := NewClient(
+				cc,
+				runtime.NewManager(),
+				123,
+				resource.NoManager{},
+				metrics.NewLabelGatherer(""),
+			)
+
+			_, err = client.NewHTTPHandler(context.Background())
+			require.NoError(err)
 		})
 	}
 }

@@ -160,6 +160,10 @@ func (s *server) RegisterChain(chainName string, ctx *snow.ConsensusContext, vm 
 		return
 	}
 
+	if handler == nil {
+		return
+	}
+
 	s.log.Verbo("about to add API endpoints",
 		zap.Stringer("chainID", ctx.ChainID),
 	)

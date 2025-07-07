@@ -376,6 +376,10 @@ func (vm *VMClient) NewHTTPHandler(ctx context.Context) (http.Handler, error) {
 		return nil, err
 	}
 
+	if len(resp.ServerAddr) == 0 {
+		return nil, nil
+	}
+
 	clientConn, err := grpcutils.Dial(resp.ServerAddr)
 	if err != nil {
 		return nil, err

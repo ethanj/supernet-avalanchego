@@ -63,7 +63,7 @@ type VMClient interface {
 	SetState(ctx context.Context, in *SetStateRequest, opts ...grpc.CallOption) (*SetStateResponse, error)
 	// Shutdown is called when the node is shutting down.
 	Shutdown(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*emptypb.Empty, error)
-	// Creates the HTTP handlers for custom chain network calls.
+	// Creates the HTTP handler for custom chain network calls.
 	NewHTTPHandler(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*NewHTTPHandlerResponse, error)
 	Connected(ctx context.Context, in *ConnectedRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	Disconnected(ctx context.Context, in *DisconnectedRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
@@ -398,7 +398,7 @@ type VMServer interface {
 	SetState(context.Context, *SetStateRequest) (*SetStateResponse, error)
 	// Shutdown is called when the node is shutting down.
 	Shutdown(context.Context, *emptypb.Empty) (*emptypb.Empty, error)
-	// Creates the HTTP handlers for custom chain network calls.
+	// Creates the HTTP handler for custom chain network calls.
 	NewHTTPHandler(context.Context, *emptypb.Empty) (*NewHTTPHandlerResponse, error)
 	Connected(context.Context, *ConnectedRequest) (*emptypb.Empty, error)
 	Disconnected(context.Context, *DisconnectedRequest) (*emptypb.Empty, error)

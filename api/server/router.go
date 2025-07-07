@@ -12,9 +12,9 @@ import (
 	"github.com/ava-labs/avalanchego/utils/set"
 )
 
-var (
-	HTTPHeaderRoute = "Avalanche-API-Route"
+const HTTPHeaderRoute = "Avalanche-API-Route"
 
+var (
 	errUnknownEndpoint = errors.New("unknown endpoint")
 	errAlreadyReserved = errors.New("route is either already aliased or already maps to a handle")
 )

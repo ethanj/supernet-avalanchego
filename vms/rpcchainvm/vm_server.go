@@ -339,6 +339,10 @@ func (vm *VMServer) NewHTTPHandler(ctx context.Context, _ *emptypb.Empty) (*vmpb
 		return nil, err
 	}
 
+	if handler == nil {
+		return &vmpb.NewHTTPHandlerResponse{}, nil
+	}
+
 	serverListener, err := grpcutils.NewListener()
 	if err != nil {
 		return nil, err
