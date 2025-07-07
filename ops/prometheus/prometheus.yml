@@ -1,0 +1,96 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  # - "first_rules.yml"
+  # - "second_rules.yml"
+
+scrape_configs:
+  # Prometheus itself
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # AvalancheGo nodes
+  - job_name: 'avalanchego-bootstrap'
+    static_configs:
+      - targets: ['host.docker.internal:9650']
+    metrics_path: '/ext/metrics'
+    scrape_interval: 15s
+    scrape_timeout: 10s
+
+  - job_name: 'avalanchego-validator-1'
+    static_configs:
+      - targets: ['host.docker.internal:9660']
+    metrics_path: '/ext/metrics'
+    scrape_interval: 15s
+    scrape_timeout: 10s
+
+  - job_name: 'avalanchego-validator-2'
+    static_configs:
+      - targets: ['host.docker.internal:9670']
+    metrics_path: '/ext/metrics'
+    scrape_interval: 15s
+    scrape_timeout: 10s
+
+  - job_name: 'avalanchego-validator-3'
+    static_configs:
+      - targets: ['host.docker.internal:9680']
+    metrics_path: '/ext/metrics'
+    scrape_interval: 15s
+    scrape_timeout: 10s
+
+  - job_name: 'avalanchego-validator-4'
+    static_configs:
+      - targets: ['host.docker.internal:9690']
+    metrics_path: '/ext/metrics'
+    scrape_interval: 15s
+    scrape_timeout: 10s
+
+  # Node exporters
+  - job_name: 'node-exporter-bootstrap'
+    static_configs:
+      - targets: ['host.docker.internal:9100']
+
+  - job_name: 'node-exporter-1'
+    static_configs:
+      - targets: ['host.docker.internal:9101']
+
+  - job_name: 'node-exporter-2'
+    static_configs:
+      - targets: ['host.docker.internal:9102']
+
+  - job_name: 'node-exporter-3'
+    static_configs:
+      - targets: ['host.docker.internal:9103']
+
+  - job_name: 'node-exporter-4'
+    static_configs:
+      - targets: ['host.docker.internal:9104']
+
+  # Faucet service
+  - job_name: 'faucet'
+    static_configs:
+      - targets: ['faucet:3000']
+    metrics_path: '/metrics'
+    scrape_interval: 30s
+
+  # Redis
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['redis:6379']
+
+  # PostgreSQL
+  - job_name: 'postgres'
+    static_configs:
+      - targets: ['postgres:5432']
+
+  # Custom precompile metrics (when available)
+  - job_name: 'kv-precompile'
+    static_configs:
+      - targets: ['host.docker.internal:9650']
+    metrics_path: '/ext/bc/C/rpc'
+    scrape_interval: 30s
+    params:
+      module: ['kv_metrics']

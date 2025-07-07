@@ -1,0 +1,240 @@
+version: '3.8'
+
+services:
+  # Bootstrap node
+  avalanchego-bootstrap:
+    image: avaplatform/avalanchego:latest
+    container_name: supernet-bootstrap
+    command: [
+      "/avalanchego/build/avalanchego",
+      "--network-id=local",
+      "--staking-enabled=true",
+      "--snow-sample-size=2",
+      "--snow-quorum-size=2",
+      "--http-host=0.0.0.0",
+      "--http-port=9650",
+      "--staking-port=9651",
+      "--log-level=info",
+      "--bootstrap-ips=",
+      "--bootstrap-ids=",
+      "--db-dir=/data/db",
+      "--log-dir=/data/logs",
+      "--plugin-dir=/data/plugins"
+    ]
+    ports:
+      - "9650:9650"
+      - "9651:9651"
+    volumes:
+      - bootstrap-data:/data
+      - ../build:/data/plugins
+    networks:
+      - supernet
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9650/ext/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  # Validator 1
+  avalanchego-validator-1:
+    image: avaplatform/avalanchego:latest
+    container_name: supernet-validator-1
+    depends_on:
+      avalanchego-bootstrap:
+        condition: service_healthy
+    command: [
+      "/avalanchego/build/avalanchego",
+      "--network-id=local",
+      "--staking-enabled=true",
+      "--snow-sample-size=2",
+      "--snow-quorum-size=2",
+      "--http-host=0.0.0.0",
+      "--http-port=9650",
+      "--staking-port=9651",
+      "--log-level=info",
+      "--bootstrap-ips=avalanchego-bootstrap:9651",
+      "--bootstrap-ids=NodeID-7Xhw2mDxuDS44j42TCB6U5579esbSt3Lg",
+      "--db-dir=/data/db",
+      "--log-dir=/data/logs",
+      "--plugin-dir=/data/plugins"
+    ]
+    ports:
+      - "9660:9650"
+      - "9661:9651"
+    volumes:
+      - validator1-data:/data
+      - ../build:/data/plugins
+    networks:
+      - supernet
+
+  # Validator 2
+  avalanchego-validator-2:
+    image: avaplatform/avalanchego:latest
+    container_name: supernet-validator-2
+    depends_on:
+      avalanchego-bootstrap:
+        condition: service_healthy
+    command: [
+      "/avalanchego/build/avalanchego",
+      "--network-id=local",
+      "--staking-enabled=true",
+      "--snow-sample-size=2",
+      "--snow-quorum-size=2",
+      "--http-host=0.0.0.0",
+      "--http-port=9650",
+      "--staking-port=9651",
+      "--log-level=info",
+      "--bootstrap-ips=avalanchego-bootstrap:9651",
+      "--bootstrap-ids=NodeID-7Xhw2mDxuDS44j42TCB6U5579esbSt3Lg",
+      "--db-dir=/data/db",
+      "--log-dir=/data/logs",
+      "--plugin-dir=/data/plugins"
+    ]
+    ports:
+      - "9670:9650"
+      - "9671:9651"
+    volumes:
+      - validator2-data:/data
+      - ../build:/data/plugins
+    networks:
+      - supernet
+
+  # Validator 3
+  avalanchego-validator-3:
+    image: avaplatform/avalanchego:latest
+    container_name: supernet-validator-3
+    depends_on:
+      avalanchego-bootstrap:
+        condition: service_healthy
+    command: [
+      "/avalanchego/build/avalanchego",
+      "--network-id=local",
+      "--staking-enabled=true",
+      "--snow-sample-size=2",
+      "--snow-quorum-size=2",
+      "--http-host=0.0.0.0",
+      "--http-port=9650",
+      "--staking-port=9651",
+      "--log-level=info",
+      "--bootstrap-ips=avalanchego-bootstrap:9651",
+      "--bootstrap-ids=NodeID-7Xhw2mDxuDS44j42TCB6U5579esbSt3Lg",
+      "--db-dir=/data/db",
+      "--log-dir=/data/logs",
+      "--plugin-dir=/data/plugins"
+    ]
+    ports:
+      - "9680:9650"
+      - "9681:9651"
+    volumes:
+      - validator3-data:/data
+      - ../build:/data/plugins
+    networks:
+      - supernet
+
+  # Validator 4
+  avalanchego-validator-4:
+    image: avaplatform/avalanchego:latest
+    container_name: supernet-validator-4
+    depends_on:
+      avalanchego-bootstrap:
+        condition: service_healthy
+    command: [
+      "/avalanchego/build/avalanchego",
+      "--network-id=local",
+      "--staking-enabled=true",
+      "--snow-sample-size=2",
+      "--snow-quorum-size=2",
+      "--http-host=0.0.0.0",
+      "--http-port=9650",
+      "--staking-port=9651",
+      "--log-level=info",
+      "--bootstrap-ips=avalanchego-bootstrap:9651",
+      "--bootstrap-ids=NodeID-7Xhw2mDxuDS44j42TCB6U5579esbSt3Lg",
+      "--db-dir=/data/db",
+      "--log-dir=/data/logs",
+      "--plugin-dir=/data/plugins"
+    ]
+    ports:
+      - "9690:9650"
+      - "9691:9651"
+    volumes:
+      - validator4-data:/data
+      - ../build:/data/plugins
+    networks:
+      - supernet
+
+  # Prometheus node exporter for each validator
+  node-exporter-bootstrap:
+    image: prom/node-exporter:latest
+    container_name: supernet-node-exporter-bootstrap
+    command:
+      - '--path.rootfs=/host'
+    ports:
+      - "9100:9100"
+    volumes:
+      - /:/host:ro,rslave
+    networks:
+      - supernet
+
+  node-exporter-1:
+    image: prom/node-exporter:latest
+    container_name: supernet-node-exporter-1
+    command:
+      - '--path.rootfs=/host'
+    ports:
+      - "9101:9100"
+    volumes:
+      - /:/host:ro,rslave
+    networks:
+      - supernet
+
+  node-exporter-2:
+    image: prom/node-exporter:latest
+    container_name: supernet-node-exporter-2
+    command:
+      - '--path.rootfs=/host'
+    ports:
+      - "9102:9100"
+    volumes:
+      - /:/host:ro,rslave
+    networks:
+      - supernet
+
+  node-exporter-3:
+    image: prom/node-exporter:latest
+    container_name: supernet-node-exporter-3
+    command:
+      - '--path.rootfs=/host'
+    ports:
+      - "9103:9100"
+    volumes:
+      - /:/host:ro,rslave
+    networks:
+      - supernet
+
+  node-exporter-4:
+    image: prom/node-exporter:latest
+    container_name: supernet-node-exporter-4
+    command:
+      - '--path.rootfs=/host'
+    ports:
+      - "9104:9100"
+    volumes:
+      - /:/host:ro,rslave
+    networks:
+      - supernet
+
+networks:
+  supernet:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+volumes:
+  bootstrap-data:
+  validator1-data:
+  validator2-data:
+  validator3-data:
+  validator4-data:

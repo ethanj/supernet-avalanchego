@@ -1,0 +1,102 @@
+name: Deploy LocalNet
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'core/**'
+      - 'tooling/**'
+      - 'ops/**'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        submodules: recursive
+
+    - name: Setup Go
+      uses: actions/setup-go@v4
+      with:
+        go-version: '1.22'
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: '20'
+
+    - name: Setup pnpm
+      uses: pnpm/action-setup@v2
+      with:
+        version: 8
+
+    - name: Build Core Components
+      run: |
+        cd core
+        ./scripts/build_local.sh
+
+    - name: Build Tooling
+      run: |
+        cd tooling
+        pnpm install --frozen-lockfile
+        pnpm build
+
+    - name: Stop Existing Services
+      run: |
+        cd ops/compose
+        docker-compose -f localnet.yaml down || true
+        docker-compose -f tooling.yaml down || true
+
+    - name: Deploy LocalNet
+      run: |
+        cd ops/compose
+        docker-compose -f localnet.yaml up -d
+
+    - name: Wait for Network Startup
+      run: |
+        timeout 300 bash -c 'until curl -s http://localhost:9650/ext/health; do sleep 5; done'
+
+    - name: Deploy Tooling Stack
+      run: |
+        cd ops/compose
+        docker-compose -f tooling.yaml up -d
+
+    - name: Run Health Checks
+      run: |
+        # Check RPC endpoint
+        curl -X POST --data '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}' -H 'Content-Type: application/json' http://localhost:9650/ext/bc/C/rpc
+
+        # Check faucet
+        curl -f http://localhost:3000/health
+
+        # Check explorer
+        curl -f http://localhost:4000/health
+
+        # Check Grafana
+        curl -f http://localhost:3001/api/health
+
+    - name: Run Integration Tests
+      run: |
+        cd core/tests
+        go test -v ./integration/...
+
+    - name: Notify on Success
+      if: success()
+      run: |
+        echo "LocalNet deployment successful!"
+        echo "Services available at:"
+        echo "- RPC: http://localhost:9650/ext/bc/C/rpc"
+        echo "- Faucet: http://localhost:3000"
+        echo "- Explorer: http://localhost:4000"
+        echo "- Grafana: http://localhost:3001"
+
+    - name: Notify on Failure
+      if: failure()
+      run: |
+        echo "LocalNet deployment failed!"
+        cd ops/compose
+        docker-compose -f localnet.yaml logs
+        docker-compose -f tooling.yaml logs

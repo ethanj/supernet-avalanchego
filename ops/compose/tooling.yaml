@@ -1,0 +1,134 @@
+version: '3.8'
+
+services:
+  # Faucet service
+  faucet:
+    build:
+      context: ../../
+      dockerfile: tooling/faucet/Dockerfile
+    container_name: supernet-faucet
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+      - RPC_URL=http://host.docker.internal:9650/ext/bc/C/rpc
+      - CHAIN_ID=99999
+      - PRIVATE_KEY=${FAUCET_PRIVATE_KEY:-0x56289e99c94b6912bfc12adc093c9b51124f0dc54ac7a766b2bc5ccf558d8027}
+      - REDIS_URL=redis://redis:6379
+      - RATE_LIMIT_REQUESTS=10
+      - RATE_LIMIT_WINDOW=60000
+      - DRIP_AMOUNT=1000000000000000000
+    depends_on:
+      - redis
+    networks:
+      - supernet-tooling
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Redis for rate limiting
+  redis:
+    image: redis:7-alpine
+    container_name: supernet-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - supernet-tooling
+    command: redis-server --appendonly yes
+
+  # Prometheus
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: supernet-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    networks:
+      - supernet-tooling
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+
+  # Grafana
+  grafana:
+    image: grafana/grafana:latest
+    container_name: supernet-grafana
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_INSTALL_PLUGINS=grafana-piechart-panel
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ../grafana/provisioning:/etc/grafana/provisioning
+    networks:
+      - supernet-tooling
+    depends_on:
+      - prometheus
+
+  # Hasura GraphQL Engine
+  hasura:
+    image: hasura/graphql-engine:latest
+    container_name: supernet-hasura
+    ports:
+      - "8080:8080"
+    environment:
+      HASURA_GRAPHQL_DATABASE_URL: postgres://postgres:postgres@postgres:5432/supernet
+      HASURA_GRAPHQL_ENABLE_CONSOLE: "true"
+      HASURA_GRAPHQL_DEV_MODE: "true"
+      HASURA_GRAPHQL_ENABLED_LOG_TYPES: startup, http-log, webhook-log, websocket-log, query-log
+      HASURA_GRAPHQL_ADMIN_SECRET: supersecret
+    depends_on:
+      - postgres
+    networks:
+      - supernet-tooling
+
+  # PostgreSQL for Hasura
+  postgres:
+    image: postgres:15
+    container_name: supernet-postgres
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: supernet
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - supernet-tooling
+    ports:
+      - "5432:5432"
+
+  # Load testing tool
+  k6:
+    image: grafana/k6:latest
+    container_name: supernet-k6
+    volumes:
+      - ../../core/bench/k6:/scripts
+    networks:
+      - supernet-tooling
+    environment:
+      - K6_PROMETHEUS_RW_SERVER_URL=http://prometheus:9090/api/v1/write
+      - K6_PROMETHEUS_RW_TREND_AS_NATIVE_HISTOGRAM=true
+    profiles:
+      - testing
+
+networks:
+  supernet-tooling:
+    driver: bridge
+
+volumes:
+  redis-data:
+  prometheus-data:
+  grafana-data:
+  postgres-data:

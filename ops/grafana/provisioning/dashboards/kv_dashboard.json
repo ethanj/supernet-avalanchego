@@ -1,0 +1,135 @@
+{
+    "dashboard": {
+        "id": null,
+        "title": "SuperNet KV Precompile Dashboard",
+        "tags": [
+            "supernet",
+            "kv",
+            "precompile"
+        ],
+        "style": "dark",
+        "timezone": "browser",
+        "refresh": "30s",
+        "time": {
+            "from": "now-1h",
+            "to": "now"
+        },
+        "panels": [
+            {
+                "id": 1,
+                "title": "KV Operations per Second",
+                "type": "graph",
+                "targets": [
+                    {
+                        "expr": "rate(kv_operations_total[5m])",
+                        "legendFormat": "{{operation}}"
+                    }
+                ],
+                "gridPos": {
+                    "h": 8,
+                    "w": 12,
+                    "x": 0,
+                    "y": 0
+                },
+                "yAxes": [
+                    {
+                        "label": "ops/sec",
+                        "min": 0
+                    }
+                ]
+            },
+            {
+                "id": 2,
+                "title": "KV Storage Size",
+                "type": "graph",
+                "targets": [
+                    {
+                        "expr": "kv_storage_size_bytes",
+                        "legendFormat": "Storage Size"
+                    }
+                ],
+                "gridPos": {
+                    "h": 8,
+                    "w": 12,
+                    "x": 12,
+                    "y": 0
+                },
+                "yAxes": [
+                    {
+                        "label": "bytes",
+                        "min": 0
+                    }
+                ]
+            },
+            {
+                "id": 3,
+                "title": "Gas Usage",
+                "type": "graph",
+                "targets": [
+                    {
+                        "expr": "rate(kv_gas_used_total[5m])",
+                        "legendFormat": "{{operation}}"
+                    }
+                ],
+                "gridPos": {
+                    "h": 8,
+                    "w": 12,
+                    "x": 0,
+                    "y": 8
+                },
+                "yAxes": [
+                    {
+                        "label": "gas/sec",
+                        "min": 0
+                    }
+                ]
+            },
+            {
+                "id": 4,
+                "title": "Network TPS",
+                "type": "graph",
+                "targets": [
+                    {
+                        "expr": "rate(avalanche_C_txs_accepted[5m])",
+                        "legendFormat": "TPS"
+                    }
+                ],
+                "gridPos": {
+                    "h": 8,
+                    "w": 12,
+                    "x": 12,
+                    "y": 8
+                },
+                "yAxes": [
+                    {
+                        "label": "transactions/sec",
+                        "min": 0
+                    }
+                ]
+            },
+            {
+                "id": 5,
+                "title": "Block Production",
+                "type": "graph",
+                "targets": [
+                    {
+                        "expr": "rate(avalanche_C_blks_accepted[5m])",
+                        "legendFormat": "Blocks/sec"
+                    }
+                ],
+                "gridPos": {
+                    "h": 8,
+                    "w": 24,
+                    "x": 0,
+                    "y": 16
+                },
+                "yAxes": [
+                    {
+                        "label": "blocks/sec",
+                        "min": 0
+                    }
+                ]
+            }
+        ]
+    }
+}

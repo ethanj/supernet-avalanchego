@@ -1,0 +1,80 @@
+name: CI - DevOps & Infrastructure
+
+on:
+  push:
+    branches: [main, t3-ops]
+    paths:
+      - 'ops/**'
+      - '.github/workflows/ci-ops.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'ops/**'
+      - '.github/workflows/ci-ops.yml'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Setup Terraform
+      uses: hashicorp/setup-terraform@v2
+      with:
+        terraform_version: 1.6.0
+
+    - name: Terraform Format Check
+      run: |
+        cd ops/terraform
+        terraform fmt -check -recursive
+
+    - name: Terraform Init
+      run: |
+        cd ops/terraform/aws
+        terraform init -backend=false
+
+    - name: Terraform Validate
+      run: |
+        cd ops/terraform/aws
+        terraform validate
+
+    - name: Validate Docker Compose
+      run: |
+        cd ops/compose
+        docker-compose -f localnet.yaml config
+        docker-compose -f tooling.yaml config
+
+    - name: Validate Prometheus Config
+      run: |
+        docker run --rm -v $(pwd)/ops/prometheus:/etc/prometheus prom/prometheus:latest promtool check config /etc/prometheus/prometheus.yml
+
+    - name: Validate Grafana Dashboards
+      run: |
+        # Check JSON syntax
+        find ops/grafana/provisioning/dashboards -name "*.json" -exec python -m json.tool {} \; > /dev/null
+
+    - name: Lint Kubernetes Manifests
+      run: |
+        if [ -d "infra/k8s/manifests" ]; then
+          # Use kubeval to validate K8s manifests
+          docker run --rm -v $(pwd)/infra/k8s/manifests:/manifests garethr/kubeval:latest /manifests/*.yaml
+        fi
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Run Trivy vulnerability scanner
+      uses: aquasecurity/trivy-action@master
+      with:
+        scan-type: 'config'
+        scan-ref: 'ops/'
+        format: 'sarif'
+        output: 'trivy-results.sarif'
+
+    - name: Upload Trivy scan results
+      uses: github/codeql-action/upload-sarif@v2
+      with:
+        sarif_file: 'trivy-results.sarif'

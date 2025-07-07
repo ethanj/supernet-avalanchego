@@ -1,0 +1,96 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15
+    restart: always
+    container_name: supernet-explorer-db
+    environment:
+      POSTGRES_PASSWORD: 'supernet'
+      POSTGRES_USER: 'supernet'
+      POSTGRES_DB: 'blockscout'
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U supernet"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: always
+    container_name: supernet-explorer-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+
+  blockscout:
+    image: blockscout/blockscout:latest
+    restart: always
+    container_name: supernet-explorer
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      ETHEREUM_JSONRPC_VARIANT: 'geth'
+      ETHEREUM_JSONRPC_HTTP_URL: 'http://host.docker.internal:9650/ext/bc/C/rpc'
+      ETHEREUM_JSONRPC_WS_URL: 'ws://host.docker.internal:9650/ext/bc/C/ws'
+      DATABASE_URL: 'postgresql://supernet:supernet@db:5432/blockscout'
+      REDIS_URL: 'redis://redis:6379'
+      SECRET_KEY_BASE: 'supernet_secret_key_base_change_in_production'
+      CHAIN_ID: '99999'
+      NETWORK: 'SuperNet LocalNet'
+      SUBNETWORK: 'SuperNet'
+      COIN: 'SUPER'
+      COIN_NAME: 'SuperNet Token'
+      LOGO: '/images/supernet_logo.svg'
+      LOGO_FOOTER: '/images/supernet_logo.svg'
+      WEBAPP_URL: 'http://localhost:4000'
+      API_URL: 'http://localhost:4000'
+      DISABLE_WEBAPP: 'false'
+      DISABLE_API: 'false'
+      DISABLE_INDEXER: 'false'
+      INDEXER_DISABLE_PENDING_TRANSACTIONS_FETCHER: 'false'
+      INDEXER_DISABLE_INTERNAL_TRANSACTIONS_FETCHER: 'false'
+      BLOCK_TRANSFORMER: 'base'
+      GRAPHIQL_TRANSACTION: 'true'
+      FIRST_BLOCK: '0'
+      TRACE_FIRST_BLOCK: '0'
+      HEART_BEAT_TIMEOUT: '30'
+      HEART_COMMAND: 'true'
+      BLOCKSCOUT_VERSION: 'v5.3.0'
+      RELEASE_LINK: 'https://github.com/supernet/supernet'
+      SHOW_TESTNET_LABEL: 'true'
+      TESTNET_LABEL_TEXT: 'LocalNet'
+      SUPPORTED_CHAINS: '[{"title": "SuperNet LocalNet", "url": "http://localhost:4000"}]'
+      DISPLAY_TOKEN_ICONS: 'true'
+      SHOW_PRICE_CHART: 'false'
+      SHOW_TXS_CHART: 'true'
+      HISTORY_FETCH_INTERVAL: '30'
+      TXS_STATS_ENABLED: 'true'
+      TXS_STATS_DAYS_TO_COMPILE_AT_INIT: '1'
+      COIN_BALANCE_HISTORY_DAYS: '90'
+      APPS_MENU: 'true'
+      EXTERNAL_APPS: '[]'
+      GAS_PRICE_ORACLE_ENABLED: 'true'
+      WOBSERVER_ENABLED: 'false'
+      ADMIN_PANEL_ENABLED: 'false'
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./blockscout-logs:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4000/api/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  postgres-data:
+  redis-data:
