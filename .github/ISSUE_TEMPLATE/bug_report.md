@@ -24,7 +24,7 @@ If applicable, add screenshots to help explain your problem.
 
 **Environment (please complete the following information):**
 - OS: [e.g. macOS, Ubuntu]
-- Go version: [e.g. 1.22]
+- Go version: [e.g. 1.23]
 - Node.js version: [e.g. 20.x]
 - Docker version: [e.g. 24.x]
 - Track: [e.g. T-1 Core, T-2 Tooling, T-3 DevOps]

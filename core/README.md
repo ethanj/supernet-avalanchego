@@ -26,7 +26,7 @@ go test -bench=. -benchmem ./bench/...
 
 ## Dependencies
 
-- Go 1.22+
+- Go 1.23+
 - Docker
 - Git (with submodules)
 

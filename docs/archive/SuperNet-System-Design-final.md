@@ -672,7 +672,7 @@ All critical audit findings must be patched & retested before moving inflation b
 ### **7.1 Reference Deployment Scripts**
 
 * **Terraform modules**: AWS, GCP, Hetzner bare‑metal.
-* **Ansible roles**: install Go 1.22, build node, set systemd unit.
+* **Ansible roles**: install Go 1.23, build node, set systemd unit.
 * **Helm chart**: optional K8s deployment (validators discouraged in K8s by default — best for RPC layer).
 
 ### **7.2 Node Operator Checklist**

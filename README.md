@@ -6,7 +6,7 @@ SuperNet is an Avalanche L1 blockchain designed for portable context management,
 
 ### Prerequisites
 - Docker & Docker Compose
-- Go 1.22+
+- Go 1.23+
 - Node.js 20+
 - pnpm 8+
 

@@ -12,18 +12,18 @@ Supernet is a layer‑1 blockchain purpose‑built for *autonomous AI agents*.  
 
 ### **1.2 Functional Requirements**
 
-* Deterministic 64‑bit RISC‑V VM with gas‑metered syscalls  
-* Native deferred‑transaction primitive for long‑running AI jobs  
-* Agent & DID registry for on‑chain service discovery and calls  
-* Triple proof modes: re‑exec (dev), TEE quote (\< 200 ms), zk‑STARK (\< 10 s)  
+* Deterministic 64‑bit RISC‑V VM with gas‑metered syscalls
+* Native deferred‑transaction primitive for long‑running AI jobs
+* Agent & DID registry for on‑chain service discovery and calls
+* Triple proof modes: re‑exec (dev), TEE quote (\< 200 ms), zk‑STARK (\< 10 s)
 * Governance rail enabling binary hot‑upgrades without chain forks
 
 ### **1.3 Non‑Functional Requirements**
 
-* Block time 2‑3 s, ≥ 1 000 TPS simple transfers  
-* P99 RPC read latency ≤ 200 ms from tier‑1 regions  
-* ≥ 99.5 % node uptime; fresh validator state‑sync in \< 12 h  
-* Tolerate up to ⅓ Byzantine stake; slash on double‑sign, invalid proof  
+* Block time 2‑3 s, ≥ 1 000 TPS simple transfers
+* P99 RPC read latency ≤ 200 ms from tier‑1 regions
+* ≥ 99.5 % node uptime; fresh validator state‑sync in \< 12 h
+* Tolerate up to ⅓ Byzantine stake; slash on double‑sign, invalid proof
 * Developer tool‑chain: CLI, VS Code plugin, mock‑prover (CI in \< 2 min)
 
 ## **2 Interfaces**
@@ -46,9 +46,9 @@ CometBFT communicates with the Supernet application state machine via ABCI++ pro
 
 #### **2.1.2 Transport**
 
-* Port 7000/TCP – multiplexes all binary messages.  
-* Fixed 16‑byte header: MAGIC(4) · vMaj(1) · type(1) · flags(2) · len(8)  
-* Compression flag bit‑0 (gzip); stream‑end bit‑1.  
+* Port 7000/TCP – multiplexes all binary messages.
+* Fixed 16‑byte header: MAGIC(4) · vMaj(1) · type(1) · flags(2) · len(8)
+* Compression flag bit‑0 (gzip); stream‑end bit‑1.
 * Idle timeout 45 s → peers send Ping.
 
 #### **2.1.3 Peer‑to‑Peer (P2P) Network Layer**
@@ -62,8 +62,8 @@ CometBFT communicates with the Supernet application state machine via ABCI++ pro
 
 #### **2.1.4 Consensus Wire**
 
-* BlockProposal 0x20 – contains Tx hashes \+ proof‑hint bitmap.  
-* Vote 0x21 – prevote/precommit bit \+ sig; deterministic 2‑step BFT.  
+* BlockProposal 0x20 – contains Tx hashes \+ proof‑hint bitmap.
+* Vote 0x21 – prevote/precommit bit \+ sig; deterministic 2‑step BFT.
 * FinalityTarget 2–3 s at ≤ 1 000 TPS baseline.
 
 ### **2.2 Client‑Facing Interfaces**
@@ -132,8 +132,8 @@ gasCost \= 500k \+ 3·traceRows/1024
 
 #### **2.3.4 Timeout / Slashing**
 
-* PROOF\_TTL default 900 s.  
-* If BlobStatus ≠ "complete" or verifier returns false ⇒ broadcast ProofFail; proposer stake slashed 0.5 %.  
+* PROOF\_TTL default 900 s.
+* If BlobStatus ≠ "complete" or verifier returns false ⇒ broadcast ProofFail; proposer stake slashed 0.5 %.
 * **Graceful degradation**: If TEE attestation service offline \> 300s, automatically switch to re-execution mode
 
 ### **2.4 Deferred‑Transaction Workflow**
@@ -153,8 +153,8 @@ TTL range 30–3 600 s; auto‑refund gas on revert.
 
 ### **2.5 Agent and DID Registry**
 
-* 0x50 AgentRegister(pubKey,didUrl,meta) → returns agentId.  
-* 0x51 AgentCall(senderId,destId,method,payload,capSig) → routed tx.  
+* 0x50 AgentRegister(pubKey,didUrl,meta) → returns agentId.
+* 0x51 AgentCall(senderId,destId,method,payload,capSig) → routed tx.
 * 0x52 AgentKeyRotate(agentId,newPubKey).
 
 Lookup complexity O(log N); DID fetch hard‑timeout 500 ms.
@@ -231,42 +231,42 @@ message AgentResponse {
 
 ### **2.6 Spam‑control & Reputation**
 
-* **10 SPN stake‑to‑register** prevents Sybil spam attacks  
-* Agents may attach W3C Verifiable Credentials (audit badge, KYC tag) discoverable via the registry  
-* **Dormant DIDs pay \~300 gas/month rent**; non‑paying entries expire, capping trie growth  
+* **10 SPN stake‑to‑register** prevents Sybil spam attacks
+* Agents may attach W3C Verifiable Credentials (audit badge, KYC tag) discoverable via the registry
+* **Dormant DIDs pay \~300 gas/month rent**; non‑paying entries expire, capping trie growth
 * **Monthly DID rent burn** contributes to token deflation
 
 ### **2.7 Model‑Marketplace Channel**
 
-* 0x60 ModelMint(sha256,licenseUri) → ERC‑4519 tokenId.  
-* 0x61 LotCreate(tokenId,startPrice,endPrice,duration) → lotId.  
+* 0x60 ModelMint(sha256,licenseUri) → ERC‑4519 tokenId.
+* 0x61 LotCreate(tokenId,startPrice,endPrice,duration) → lotId.
 * 0x62 Bid(lotId,amount); 0x63 Settle(lotId). Fees: 2 % maker / 0.5 % taker auto‑split.
 
 Encrypted weight blob stored in DAS; availability proof required at mint.
 
 ### **2.8 Encrypted Weight Escrow**
 
-* ModelMint stores model weights AES‑256‑GCM‑encrypted; the symmetric key is sharded (Shamir 5‑of‑7) among DAS providers  
-* Key‑shares unlock only after Settle, guaranteeing licence transfer before decryption  
+* ModelMint stores model weights AES‑256‑GCM‑encrypted; the symmetric key is sharded (Shamir 5‑of‑7) among DAS providers
+* Key‑shares unlock only after Settle, guaranteeing licence transfer before decryption
 * **Escrow-release call** triggers automatic key reconstruction and weight decryption
 
 ### **2.9 Governance and Upgrade Rail**
 
-* 0x70 Proposal(type,binaryCID,jsonMeta)  
-* 0x71 Vote(proposalId,vote) – uint8 (0=no,1=yes,2=abstain).  
+* 0x70 Proposal(type,binaryCID,jsonMeta)
+* 0x71 Vote(proposalId,vote) – uint8 (0=no,1=yes,2=abstain).
 * Hot‑patch activates at upgradeHeight; ≥ 34 % veto broadcast cancels.
 
 ### **2.10 Telemetry and Monitoring**
 
-* Prometheus /metrics on 9100 – block time, TPS, proof‑mix.  
-* OpenTelemetry gRPC for traces (span per Tx).  
+* Prometheus /metrics on 9100 – block time, TPS, proof‑mix.
+* OpenTelemetry gRPC for traces (span per Tx).
 * Webhook 0x80 Alert(eventType,json) → PagerDuty \< 60 s SLA.
 
 **Bandwidth/Storage Telemetry Collectors:**
 
-* `network_bandwidth_mbps{direction="inbound|outbound"}` \- Real-time bandwidth usage  
-* `storage_growth_gb_per_day` \- Daily storage growth rate  
-* `state_size_gb` \- Current world state size  
+* `network_bandwidth_mbps{direction="inbound|outbound"}` \- Real-time bandwidth usage
+* `storage_growth_gb_per_day` \- Daily storage growth rate
+* `state_size_gb` \- Current world state size
 * `historical_data_tb` \- Cumulative blockchain history size
 
 ### **2.11 Unified Account Object**
@@ -287,8 +287,8 @@ Every ledger entry, human or AI, is encoded as:
 
 }
 
-* `codeHash ≠ 0` ⇒ the account is an on-chain AI agent; `0` ⇒ EOA  
-* `storageRoot` points to a sparse-Merkle sub-trie, enabling single-account proofs in \~O(log N)  
+* `codeHash ≠ 0` ⇒ the account is an on-chain AI agent; `0` ⇒ EOA
+* `storageRoot` points to a sparse-Merkle sub-trie, enabling single-account proofs in \~O(log N)
 * `did` field stores W3C DID for agent identity framework
 
 ## **3 Core Data Structures and State Layout**
@@ -359,8 +359,8 @@ Key: `0x02 || cid`.
 
 *Supernet charges for raw work, not abstraction.*
 
-* **Cycle-based gas:** each RV64GC instruction carries a static cycle price derived from CKB-VM / PolkaVM benchmarks  
-* **1 B-cycle block cap** keeps worst-case re-execution \< ≈ 2 s on 16-core commodity servers  
+* **Cycle-based gas:** each RV64GC instruction carries a static cycle price derived from CKB-VM / PolkaVM benchmarks
+* **1 B-cycle block cap** keeps worst-case re-execution \< ≈ 2 s on 16-core commodity servers
 * Harvard memory model; all syscalls that touch clocks, FS, or network are trapped, ensuring bit-for-bit replay
 
 ### **3.6 Agent Registry State**
@@ -391,7 +391,7 @@ Key: `0x03 || u32(agentId)`.
 
 ### **3.10 State Size Targets**
 
-* Full node ≤ 250 GB for first 10 M blocks.  
+* Full node ≤ 250 GB for first 10 M blocks.
 * Light client sync ≤ 12 h over 30 Mbps.
 
 ## **4 Consensus, Execution, and Proof Pipeline**
@@ -400,9 +400,9 @@ Key: `0x03 || u32(agentId)`.
 
 Blocks flow through four deterministic stages:
 
-1. **Mempool Admission** – P2P node validates signature, nonce, and basic gas.  
-2. **Proposal & BFT Commit** – CometBFT 2‑step (prevote / precommit) reaches ≥ ⅔ voting power.  
-3. **State Transition** – Deterministic RISC‑V execution plus optional proof capture.  
+1. **Mempool Admission** – P2P node validates signature, nonce, and basic gas.
+2. **Proposal & BFT Commit** – CometBFT 2‑step (prevote / precommit) reaches ≥ ⅔ voting power.
+3. **State Transition** – Deterministic RISC‑V execution plus optional proof capture.
 4. **Proof Finalisation** – Blob upload (if ZK) or quote attach (if TEE) within `PROOF_TTL`.
 
 ### **4.1 Consensus Parameters**
@@ -417,10 +417,10 @@ Blocks flow through four deterministic stages:
 
 ### **4.2 Execution Engine**
 
-* **ISA**: 64‑bit RISC‑V RV64IM.  
-* **Gas Unit**: 1 gas \= 1 deterministic cycle.  
-* **Syscalls**: `storage_read`, `storage_write`, `defer`, `emit_event`.  
-* **Forbidden ops**: CSR access, `rdcycle`, `ecall` (except env syscalls).  
+* **ISA**: 64‑bit RISC‑V RV64IM.
+* **Gas Unit**: 1 gas \= 1 deterministic cycle.
+* **Syscalls**: `storage_read`, `storage_write`, `defer`, `emit_event`.
+* **Forbidden ops**: CSR access, `rdcycle`, `ecall` (except env syscalls).
 * **Language Support**: LLVM front‑ends ➔ Rust, C/C++, Go, Zig.
 
 ### **4.3 Verification Paths \- Deep Dive**
@@ -469,39 +469,39 @@ Body order: `Txs[]` → `ProofManifest[]` (if any) → `BlobCIDs[]`.
 
 ### **4.6 Fork Choice & Finality**
 
-* **Instant Safety**: once ≥ ⅔ precommit signatures observed, header is irrevocable.  
+* **Instant Safety**: once ≥ ⅔ precommit signatures observed, header is irrevocable.
 * **Liveness**: tolerates up to 1/3 offline ≤ 3 × BlockTimeTarget delay via round‑skips.
 
 ### **4.7 Deferred Transaction Engine**
 
 **Condition Monitor Service Implementation:**
 
-1. **DeferredMempool Management**: Separate storage pool for deferred transactions  
-2. **Condition Evaluation Loop**: Background service checks blockchain state every block  
-3. **Trigger Detection**: Monitors state changes, oracle updates, time conditions  
-4. **Transaction Activation**: Moves satisfied deferred transactions to main mempool  
+1. **DeferredMempool Management**: Separate storage pool for deferred transactions
+2. **Condition Evaluation Loop**: Background service checks blockchain state every block
+3. **Trigger Detection**: Monitors state changes, oracle updates, time conditions
+4. **Transaction Activation**: Moves satisfied deferred transactions to main mempool
 5. **Expiry Handling**: Automatic garbage collection of expired transactions
 
 **Internal Service Resource Limits:**
 
-* Max 10,000 active deferred transactions per node  
-* Condition evaluation timeout: 100ms per transaction  
-* Memory limit: 512MB for DeferredMempool  
+* Max 10,000 active deferred transactions per node
+* Condition evaluation timeout: 100ms per transaction
+* Memory limit: 512MB for DeferredMempool
 * CPU throttling: Max 5% CPU usage for condition monitoring
 
 ### **4.8 Upgrade Flow Example**
 
-1. Proposal type `BINARY_UPGRADE` with new runtime hash.  
-2. Voting period 14 d; must hit 50 % turnout and 66 % yes.  
-3. At `upgradeHeight` every node hot‑loads the WASM runtime.  
+1. Proposal type `BINARY_UPGRADE` with new runtime hash.
+2. Voting period 14 d; must hit 50 % turnout and 66 % yes.
+3. At `upgradeHeight` every node hot‑loads the WASM runtime.
 4. Any node running old binary after 1 h gets tombstoned (auto‑slash 1 %).
 
 ### **4.9 Telemetry of Consensus Health**
 
 Prometheus keys:
 
-* `consensus_block_time_seconds_bucket{le="2.5"}`  
-* `consensus_double_sign_total`  
+* `consensus_block_time_seconds_bucket{le="2.5"}`
+* `consensus_double_sign_total`
 * `proof_mode_ratio{mode="zk"}`
 
 Grafana dashboard flags red if blockTime \> 5 s for 6 consecutive heights or zk proof‑fail count \> 3 per hour.
@@ -583,12 +583,12 @@ RebatePool drains at max 2 % yearly inflation; if empty, refunds pro‑rata.
 
 ### **5.6 Governance Treasury**
 
-* Receives 2 % of inflation, 50 % of all slashed stake.  
-    
-* Funds:  
-    
-  * Core dev grants  
-  * zk‑ML research bounties  
+* Receives 2 % of inflation, 50 % of all slashed stake.
+
+* Funds:
+
+  * Core dev grants
+  * zk‑ML research bounties
   * Cross‑chain bridge audits
 
 Treasury spends via on‑chain Proposal type `TREASURY_PAYOUT` with 3‑of‑5 multi‑sig council veto.
@@ -617,20 +617,20 @@ Treasury spends via on‑chain Proposal type `TREASURY_PAYOUT` with 3‑of‑5 m
 
 ### **6.1 Network & P2P Hardening**
 
-* **Noise‑IK handshake** between peers (AES‑GCM \+ X25519).  
-* **Rate‑limit**: 128 conns/IP, 10 MB/s combined.  
+* **Noise‑IK handshake** between peers (AES‑GCM \+ X25519).
+* **Rate‑limit**: 128 conns/IP, 10 MB/s combined.
 * **Peer scoring**: rejects nodes with \>20 % invalid traffic over 1 h.
 
 ### **6.2 Consensus Safety Controls**
 
-* Double‑sign detection in block header \+ evidence pool.  
-* **Light‑client fork proof**: header signed by ≥1/3 v.power triggers auto‑pause.  
+* Double‑sign detection in block header \+ evidence pool.
+* **Light‑client fork proof**: header signed by ≥1/3 v.power triggers auto‑pause.
 * **Unbonding locks**: 14 d exit prevents instant exit after attack.
 
 ### **6.3 Execution Sandboxing**
 
-* RISC‑V VM compiled with `-static -fstack-protector-strong -Wl,-z,relro`.  
-* No syscalls beyond pre‑audited host functions.  
+* RISC‑V VM compiled with `-static -fstack-protector-strong -Wl,-z,relro`.
+* No syscalls beyond pre‑audited host functions.
 * Gas abort after 20 million cycles (per tx).
 
 ### **6.4 Proof‑Layer Defences**
@@ -645,30 +645,30 @@ Treasury spends via on‑chain Proposal type `TREASURY_PAYOUT` with 3‑of‑5 m
 
 ### **6.5 Side‑Channel & Hardware Risk**
 
-* Constant‑time AES tables in VM crypto helper.  
-* SGX mitigation set: LFENCE after EEXIT; disable RDTSCP.  
+* Constant‑time AES tables in VM crypto helper.
+* SGX mitigation set: LFENCE after EEXIT; disable RDTSCP.
 * GPUs required exclusive context; SM counters masked.
 
 ### **6.6 Economic & Game‑Theory Safeguards**
 
-* **VRF lottery** spreads task rewards → Gini target \<0.25.  
-* Fee floor auto‑adjusts to 10 × median gas to deter spam.  
+* **VRF lottery** spreads task rewards → Gini target \<0.25.
+* Fee floor auto‑adjusts to 10 × median gas to deter spam.
 * Treasury buys back SPN if burn rate \<1 % / year.
 
 ### **6.7 Incident‑Response Playbook**
 
-1. **Detect** – Prometheus alert `consensus_double_sign_total>0` or `proof_fail_rate>5/h`.  
-2. **Pause** – ⅓+ healty validators broadcast `PAUSE` signal; mem‑pool stops new tx.  
-3. **Root‑cause** – Core dev triage in \<4 h, public post‑mortem \<24 h.  
+1. **Detect** – Prometheus alert `consensus_double_sign_total>0` or `proof_fail_rate>5/h`.
+2. **Pause** – ⅓+ healty validators broadcast `PAUSE` signal; mem‑pool stops new tx.
+3. **Root‑cause** – Core dev triage in \<4 h, public post‑mortem \<24 h.
 4. **Hot‑patch** – Upgrade proposal fast‑track (veto window 6 h) if safety bug.
 
 Emergency fund: 10 % of Treasury earmarked for seed white‑hat rewards and user refunds.
 
 ### **6.8 Resilience Scenarios & Fail-Over**
 
-* **PCS/Attestation outage**: switch producer policy flag to *REEXEC*; DAO may raise base-gas rebate by \+30% for fallback epoch to compensate  
-* **STARK circuit bug**: emergency vote activates 2-of-3 rule (block accepted only if **both** TEE and REEXEC succeed until patched)  
-* **State bloat**: protocol-level state-expiry for untouched storage slots \> 18 months; proofs remain valid via archived snapshots  
+* **PCS/Attestation outage**: switch producer policy flag to *REEXEC*; DAO may raise base-gas rebate by \+30% for fallback epoch to compensate
+* **STARK circuit bug**: emergency vote activates 2-of-3 rule (block accepted only if **both** TEE and REEXEC succeed until patched)
+* **State bloat**: protocol-level state-expiry for untouched storage slots \> 18 months; proofs remain valid via archived snapshots
 * **Network partition**: automatic pause flag triggered when \>33% of validators go offline; resume requires manual governance override
 
 ### **6.9 External Assurance**
@@ -684,8 +684,8 @@ All critical audit findings must be patched & retested before moving inflation b
 
 ### **6.10 Compliance Pipeline**
 
-* SOC 2 Type II audit: controls mapped to node ops checklist.  
-* HIPAA BA Agreement templates for healthcare pilots.  
+* SOC 2 Type II audit: controls mapped to node ops checklist.
+* HIPAA BA Agreement templates for healthcare pilots.
 * GDPR data‑subject request endpoint via `/privacy/erase` tx type.
 
 ## **7 Operations, Deployment, and Dev Experience**
@@ -701,16 +701,16 @@ All critical audit findings must be patched & retested before moving inflation b
 
 ### **7.1 Reference Deployment Scripts**
 
-* **Terraform modules**: AWS, GCP, Hetzner bare‑metal.  
-* **Ansible roles**: install Go 1.22, build node, set systemd unit.  
+* **Terraform modules**: AWS, GCP, Hetzner bare‑metal.
+* **Ansible roles**: install Go 1.23, build node, set systemd unit.
 * **Helm chart**: optional K8s deployment (validators discouraged in K8s by default — best for RPC layer).
 
 ### **7.2 Node Operator Checklist**
 
-1. Hardware: 8‑core x86\_64, 64 GB RAM, 2 TB NVMe, optional GPU.  
-2. Open ports: 7000 P2P, 9100 Prometheus, 8545/8443 RPC (optional).  
-3. Configure `priv_validator_key.json`, `node_key.json`, `genesis.json`.  
-4. Enable `systemctl enable supernetd` \+ log rotation.  
+1. Hardware: 8‑core x86\_64, 64 GB RAM, 2 TB NVMe, optional GPU.
+2. Open ports: 7000 P2P, 9100 Prometheus, 8545/8443 RPC (optional).
+3. Configure `priv_validator_key.json`, `node_key.json`, `genesis.json`.
+4. Enable `systemctl enable supernetd` \+ log rotation.
 5. Join peer list via bootstrap DNS seeds.
 
 ### **7.3 Upgrade Procedure**
@@ -726,8 +726,8 @@ Rollback: `supernetd rollback --height H‑1` (state‑snap auto‑saved).
 
 ### **7.4 Observability Dashboards**
 
-* **Grafana board 101**: block‑time, tx/s, mem‑pool size.  
-* **Board 202**: proof mix pie (reExec vs TEE vs ZK), blob queue depth.  
+* **Grafana board 101**: block‑time, tx/s, mem‑pool size.
+* **Board 202**: proof mix pie (reExec vs TEE vs ZK), blob queue depth.
 * **Alert rules**: block‑time \> 5 s (critical), peer count \< 10 (warning), proof\_fail\_rate \> 3/h (critical).
 
 ### **7.5 Dev Tooling**
@@ -772,8 +772,8 @@ steps:
 
 ### **7.7 Disaster Recovery**
 
-* **Cold backup**: nightly `supernetd export` → encrypted R2 bucket.  
-* **Rapid catch‑up**: state‑sync snapshot every 1 000 blocks; new node joins in \< 15 min.  
+* **Cold backup**: nightly `supernetd export` → encrypted R2 bucket.
+* **Rapid catch‑up**: state‑sync snapshot every 1 000 blocks; new node joins in \< 15 min.
 * **Key recovery**: validator key split with Shamir 3‑of‑5; shards held by exec, ops, independent trustee.
 
 ### **7.8 Support & Community Channels**
@@ -783,4 +783,3 @@ steps:
 | Discord \#node‑ops | Validator Q\&A, alerts proxy | [https://discord.gg/supernet](https://discord.gg/supernet) |
 | GitHub Issues | Bug reports, RFC discussion | github.com/supernet‑org/core |
 | Status Page | Live uptime SLA | status.supernet.ai |
-

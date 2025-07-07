@@ -11,12 +11,12 @@
   - [ ] Fork `ava-labs/subnet-evm` ➜ `supernet-subnet-evm` (private)
 - [ ] **Create Mono-repo Skeleton** (`/core`, `/ops`, `/tooling`)
   - [ ] Import Git history as subtree in `/core/avalanchego`
-  - [ ] Enable GitHub Actions lint + unit matrix (Go 1.22)
+  - [ ] Enable GitHub Actions lint + unit matrix (Go 1.23)
 - [ ] **Define Branch Strategy**
   - [ ] Protect `main`; create `t1-core` branch
   - [ ] Require status checks: `lint`, `unit`, `bench`
 - [ ] **Set up Local Dev Environment**
-  - [ ] Dockerfile for Go 1.22 + `build-base`
+  - [ ] Dockerfile for Go 1.23 + `build-base`
   - [ ] VS Code `devcontainer.json`
   - [ ] Pre-commit hooks: `golangci-lint`, `go vet`
 - [ ] **Read Upstream Docs**
