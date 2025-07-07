@@ -66,7 +66,13 @@ type VM interface {
 	Version(context.Context) (string, error)
 
 	// NewHTTPHandler returns the handler to register into the avalanchego http
-	// server. The "Avalanche-API-Route" header must be specified with this VM's
-	// corresponding chain id by clients to route requests to this handler.
+	// server.
+	//
+	// The handler has the path:
+	// [Address of node]/ext/bc/[chain ID]/[extension]
+	//
+	// Clients may specify the "Avalanche-API-Route" header with this VM's
+	// corresponding chain id instead of the handler path to route requests to
+	// this handler.
 	NewHTTPHandler(context.Context) (http.Handler, error)
 }
