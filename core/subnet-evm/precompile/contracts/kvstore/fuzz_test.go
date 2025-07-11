@@ -314,7 +314,8 @@ func FuzzKVStore_GasConsumption(f *testing.F) {
 		setInput, err := KVStoreABI.Pack("set", key, value)
 		require.NoError(t, err)
 
-		suppliedGas := uint64(1000000)
+		// Calculate adequate gas for the operation
+		suppliedGas := SetGasCost + uint64(valueSize)*GasPerByte + 100000 // Add buffer
 		ret, remainingGas, err := setKV(state, caller, testAddr, setInput, suppliedGas, false)
 		require.NoError(t, err)
 
@@ -332,7 +333,9 @@ func FuzzKVStore_GasConsumption(f *testing.F) {
 		getInput, err := KVStoreABI.Pack("get", key)
 		require.NoError(t, err)
 
-		ret, remainingGas, err = getKV(state, caller, testAddr, getInput, suppliedGas, false)
+		// Calculate adequate gas for get operation
+		getSuppliedGas := GetGasCost + uint64(valueSize)*GasPerByte + 100000 // Add buffer
+		ret, remainingGas, err = getKV(state, caller, testAddr, getInput, getSuppliedGas, false)
 		require.NoError(t, err)
 
 		var retrievedValue []byte
@@ -342,7 +345,7 @@ func FuzzKVStore_GasConsumption(f *testing.F) {
 
 		// Verify get gas consumption
 		expectedGetGas := GetGasCost + uint64(valueSize)*GasPerByte
-		actualGetGasUsed := suppliedGas - remainingGas
+		actualGetGasUsed := getSuppliedGas - remainingGas
 		require.Equal(t, expectedGetGas, actualGetGasUsed)
 	})
 }
