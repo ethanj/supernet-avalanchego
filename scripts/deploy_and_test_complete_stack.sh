@@ -327,11 +327,38 @@ main() {
     # Step 3: Deploy Smart Contracts
     deploy_smart_contracts
 
-    # Step 4: Start Faucet
-    start_faucet
+    # Step 4 & 5: Start Faucet and Explorer with dependency management
+    log "Starting Faucet and Explorer with dependency management..."
+    if command -v node >/dev/null 2>&1 && [ -f "$PROJECT_ROOT/scripts/utils/ServiceDependencyManager.js" ]; then
+        if node -e "
+            const { serviceDependencyManager } = require('./scripts/utils/ServiceDependencyManager');
+            // Mark LocalNet and contracts as ready since they're already started
+            serviceDependencyManager.serviceStates.set('avalanche-node', 'READY');
+            serviceDependencyManager.serviceStates.set('smart-contracts', 'READY');
 
-    # Step 5: Start Explorer
-    start_explorer
+            // Start faucet and explorer with proper dependency checking
+            Promise.all([
+                serviceDependencyManager.startService('faucet-backend'),
+                serviceDependencyManager.startService('explorer')
+            ]).then(() => {
+                console.log('✅ Faucet and Explorer started with dependency management');
+                process.exit(0);
+            }).catch(error => {
+                console.error('❌ Service startup failed:', error.message);
+                process.exit(1);
+            });
+        " 2>/dev/null; then
+            success "Services started with dependency management"
+        else
+            warning "Dependency management failed, using fallback startup..."
+            start_faucet
+            start_explorer
+        fi
+    else
+        warning "Node.js or ServiceDependencyManager not available, using standard startup..."
+        start_faucet
+        start_explorer
+    fi
 
     # Step 6: Show service status
     show_service_status

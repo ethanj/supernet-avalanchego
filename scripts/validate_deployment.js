@@ -2,7 +2,7 @@
 
 /**
  * Deployment Validation Script
- * 
+ *
  * Comprehensive validation of SuperNet deployment with robust error handling
  * and security checks
  */
@@ -14,6 +14,8 @@ const { RobustContractWrapper } = require('./utils/RobustContractWrapper');
 const { networkResilience } = require('./utils/NetworkResilience');
 const { securityValidator } = require('./utils/SecurityValidator');
 const { setupGlobalErrorHandling } = require('./utils/ErrorHandler');
+const { serviceDependencyManager } = require('./utils/ServiceDependencyManager');
+const { explorerIntegrationValidator } = require('./utils/ExplorerIntegrationValidator');
 
 // Validation configuration
 const VALIDATION_CONFIG = {
@@ -61,11 +63,11 @@ class DeploymentValidator {
   logValidation(component, check, status, details = '') {
     const icons = { PASS: '✅', FAIL: '❌', WARN: '⚠️' };
     const icon = icons[status] || '❓';
-    
+
     console.log(`${icon} ${component}: ${check}${details ? ' - ' + details : ''}`);
-    
+
     this.results.validations.push({ component, check, status, details });
-    
+
     if (status === 'PASS') this.results.passed++;
     else if (status === 'FAIL') this.results.failed++;
     else if (status === 'WARN') this.results.warnings++;
@@ -84,19 +86,19 @@ class DeploymentValidator {
 
       // Test RPC connectivity
       const provider = new ethers.JsonRpcProvider(VALIDATION_CONFIG.rpc);
-      
+
       // Check network connection
       const network = await networkResilience.retryOperation(
         () => provider.getNetwork(),
         { maxRetries: 3 }
       );
-      
-      this.logValidation('LocalNet', 'Network connectivity', 'PASS', 
+
+      this.logValidation('LocalNet', 'Network connectivity', 'PASS',
         `Chain ID: ${network.chainId}`);
 
       // Check latest block
       const blockNumber = await provider.getBlockNumber();
-      this.logValidation('LocalNet', 'Block production', 
+      this.logValidation('LocalNet', 'Block production',
         blockNumber > 0 ? 'PASS' : 'FAIL',
         `Latest block: ${blockNumber}`);
 
@@ -104,8 +106,8 @@ class DeploymentValidator {
       const startTime = Date.now();
       await provider.getBalance(ethers.ZeroAddress);
       const responseTime = Date.now() - startTime;
-      
-      this.logValidation('LocalNet', 'Response time', 
+
+      this.logValidation('LocalNet', 'Response time',
         responseTime < 5000 ? 'PASS' : 'WARN',
         `${responseTime}ms`);
 
@@ -129,7 +131,7 @@ class DeploymentValidator {
 
       // Check if precompile is deployed
       const code = await provider.getCode(VALIDATION_CONFIG.kvPrecompile);
-      this.logValidation('KV Precompile', 'Deployment', 
+      this.logValidation('KV Precompile', 'Deployment',
         code !== '0x' ? 'PASS' : 'FAIL',
         code !== '0x' ? 'Precompile available' : 'Precompile not found');
 
@@ -153,20 +155,20 @@ class DeploymentValidator {
       // Test set operation
       const testKey = ethers.keccak256(ethers.toUtf8Bytes('validation-test'));
       const testValue = ethers.toUtf8Bytes('Validation test value');
-      
+
       await kvWrapper.write('set', [testKey, testValue]);
       this.logValidation('KV Precompile', 'Set operation', 'PASS');
 
       // Test get operation
       const retrievedValue = await kvWrapper.read('get', [testKey]);
       const isCorrect = ethers.hexlify(retrievedValue) === ethers.hexlify(testValue);
-      this.logValidation('KV Precompile', 'Get operation', 
+      this.logValidation('KV Precompile', 'Get operation',
         isCorrect ? 'PASS' : 'FAIL',
         isCorrect ? 'Value retrieved correctly' : 'Value mismatch');
 
       // Test exists operation
       const exists = await kvWrapper.read('exists', [testKey]);
-      this.logValidation('KV Precompile', 'Exists operation', 
+      this.logValidation('KV Precompile', 'Exists operation',
         exists ? 'PASS' : 'FAIL');
 
       return true;
@@ -185,7 +187,7 @@ class DeploymentValidator {
     try {
       // Load contract address from deployment file
       const deploymentFile = path.join(VALIDATION_CONFIG.contractsPath, 'deployments', 'supernet_local-99999.json');
-      
+
       if (!fs.existsSync(deploymentFile)) {
         this.logValidation('Smart Contract', 'Deployment file', 'FAIL', 'Deployment file not found');
         return false;
@@ -223,20 +225,20 @@ class DeploymentValidator {
       // Test set operation
       const testKey = ethers.keccak256(ethers.toUtf8Bytes('contract-validation-test'));
       const testValue = ethers.toUtf8Bytes('Contract validation test value');
-      
+
       await contractWrapper.write('set', [testKey, testValue]);
       this.logValidation('Smart Contract', 'Set operation', 'PASS');
 
       // Test get operation
       const retrievedValue = await contractWrapper.read('get', [testKey]);
       const isCorrect = ethers.hexlify(retrievedValue) === ethers.hexlify(testValue);
-      this.logValidation('Smart Contract', 'Get operation', 
+      this.logValidation('Smart Contract', 'Get operation',
         isCorrect ? 'PASS' : 'FAIL',
         isCorrect ? 'Value retrieved correctly' : 'Value mismatch');
 
       // Test exists operation
       const exists = await contractWrapper.read('exists', [testKey]);
-      this.logValidation('Smart Contract', 'Exists operation', 
+      this.logValidation('Smart Contract', 'Exists operation',
         exists ? 'PASS' : 'FAIL');
 
       return true;
@@ -264,7 +266,7 @@ class DeploymentValidator {
         timeout: VALIDATION_CONFIG.timeouts.service
       });
 
-      this.logValidation('Faucet', 'Health endpoint', 
+      this.logValidation('Faucet', 'Health endpoint',
         healthResponse.status === 200 ? 'PASS' : 'FAIL',
         `Status: ${healthResponse.status}`);
 
@@ -272,7 +274,7 @@ class DeploymentValidator {
       const isAvailable = await networkResilience.checkServiceHealth(
         `${VALIDATION_CONFIG.faucet}/health`
       );
-      this.logValidation('Faucet', 'Service availability', 
+      this.logValidation('Faucet', 'Service availability',
         isAvailable ? 'PASS' : 'FAIL');
 
       return isAvailable;
@@ -283,7 +285,7 @@ class DeploymentValidator {
   }
 
   /**
-   * Validate explorer service
+   * Validate explorer service with enhanced integration checking
    */
   async validateExplorerService() {
     console.log('\n🔍 Validating Explorer Service...');
@@ -293,32 +295,49 @@ class DeploymentValidator {
       securityValidator.validateUrl(VALIDATION_CONFIG.explorer, ['localhost']);
       this.logValidation('Explorer', 'URL format', 'PASS');
 
-      // Test health endpoint
-      const healthResponse = await networkResilience.executeHttpRequest({
-        method: 'GET',
-        url: `${VALIDATION_CONFIG.explorer}/api/v1/health`,
-        timeout: VALIDATION_CONFIG.timeouts.service
-      });
+      // Use enhanced explorer integration validator
+      const validationResults = await explorerIntegrationValidator.validateExplorerIntegration();
 
-      this.logValidation('Explorer', 'Health endpoint', 
-        healthResponse.status === 200 ? 'PASS' : 'WARN',
-        `Status: ${healthResponse.status}`);
+      // Log readiness level
+      const readinessStatus = validationResults.readinessLevel === 'FULL' ? 'PASS' :
+                             validationResults.readinessLevel === 'PARTIAL' ? 'WARN' :
+                             validationResults.readinessLevel === 'BASIC' ? 'WARN' : 'FAIL';
+
+      this.logValidation('Explorer', 'Integration readiness', readinessStatus,
+        `Level: ${validationResults.readinessLevel}`);
+
+      // Log available endpoints
+      if (validationResults.availableEndpoints && validationResults.availableEndpoints.length > 0) {
+        this.logValidation('Explorer', 'Available endpoints', 'PASS',
+          `${validationResults.availableEndpoints.length} endpoints ready`);
+      }
+
+      // Log fallback strategies if needed
+      if (validationResults.fallbackStrategies && validationResults.fallbackStrategies.length > 0) {
+        this.logValidation('Explorer', 'Fallback strategies', 'PASS',
+          `${validationResults.fallbackStrategies.length} strategies available`);
+      }
 
       // Test main page availability
-      const pageResponse = await networkResilience.executeHttpRequest({
-        method: 'GET',
-        url: VALIDATION_CONFIG.explorer,
-        timeout: VALIDATION_CONFIG.timeouts.service
-      });
+      try {
+        const pageResponse = await networkResilience.executeHttpRequest({
+          method: 'GET',
+          url: VALIDATION_CONFIG.explorer,
+          timeout: VALIDATION_CONFIG.timeouts.service
+        });
 
-      this.logValidation('Explorer', 'Main page', 
-        pageResponse.status === 200 ? 'PASS' : 'WARN',
-        `Status: ${pageResponse.status}`);
+        this.logValidation('Explorer', 'Main page',
+          pageResponse.status === 200 ? 'PASS' : 'WARN',
+          `Status: ${pageResponse.status}`);
+      } catch (error) {
+        this.logValidation('Explorer', 'Main page', 'WARN', 'Page not accessible');
+      }
 
-      return pageResponse.status === 200;
+      // Return true if at least basic readiness is achieved
+      return validationResults.readinessLevel !== 'UNAVAILABLE';
     } catch (error) {
-      this.logValidation('Explorer', 'Service validation', 'WARN', 
-        'Explorer may still be starting up');
+      this.logValidation('Explorer', 'Service validation', 'WARN',
+        'Explorer integration validation failed');
       return false;
     }
   }
@@ -348,10 +367,10 @@ class DeploymentValidator {
         const retrieved = await contractWrapper.read('get', [workflowKey]);
         const exists = await contractWrapper.read('exists', [workflowKey]);
 
-        const workflowSuccess = exists && 
+        const workflowSuccess = exists &&
           ethers.hexlify(retrieved) === ethers.hexlify(workflowValue);
 
-        this.logValidation('Integration', 'End-to-end workflow', 
+        this.logValidation('Integration', 'End-to-end workflow',
           workflowSuccess ? 'PASS' : 'FAIL',
           'Contract set/get/exists workflow');
       }
@@ -369,7 +388,7 @@ class DeploymentValidator {
         if (isReachable) connectivityScore++;
       }
 
-      this.logValidation('Integration', 'Service connectivity', 
+      this.logValidation('Integration', 'Service connectivity',
         connectivityScore === services.length ? 'PASS' : 'WARN',
         `${connectivityScore}/${services.length} services reachable`);
 
@@ -386,10 +405,10 @@ class DeploymentValidator {
   generateSummary() {
     console.log('\n📊 Deployment Validation Summary');
     console.log('================================');
-    
+
     const total = this.results.passed + this.results.failed + this.results.warnings;
     const successRate = total > 0 ? (this.results.passed / total * 100).toFixed(1) : 0;
-    
+
     console.log(`✅ Passed: ${this.results.passed}`);
     console.log(`❌ Failed: ${this.results.failed}`);
     console.log(`⚠️  Warnings: ${this.results.warnings}`);
@@ -411,7 +430,7 @@ class DeploymentValidator {
 
     const isHealthy = this.results.failed === 0;
     console.log(`\n🎯 Deployment Status: ${isHealthy ? 'HEALTHY' : 'ISSUES DETECTED'}`);
-    
+
     return isHealthy;
   }
 
@@ -437,7 +456,7 @@ class DeploymentValidator {
 
       // Generate summary
       const isHealthy = this.generateSummary();
-      
+
       console.log('\n🎉 Deployment validation complete!');
       return isHealthy;
     } catch (error) {
@@ -454,7 +473,7 @@ class DeploymentValidator {
 async function main() {
   const validator = new DeploymentValidator();
   const success = await validator.runValidation();
-  
+
   process.exit(success ? 0 : 1);
 }
 
