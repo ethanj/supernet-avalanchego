@@ -27,7 +27,9 @@ services:
       - redis-data:/data
 
   blockscout:
-    image: blockscout/blockscout:latest
+    build:
+      context: ../../
+      dockerfile: tooling/explorer/Dockerfile.custom
     restart: always
     container_name: supernet-explorer
     depends_on:

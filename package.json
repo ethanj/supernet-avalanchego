@@ -5,10 +5,12 @@
   "main": "index.js",
   "scripts": {
     "test:precompile": "node scripts/test_precompile_integration.js",
-    "test": "npm run test:precompile"
+    "test:explorer": "node scripts/test_explorer_integration.js",
+    "test": "npm run test:precompile && npm run test:explorer"
   },
   "dependencies": {
-    "ethers": "^5.7.2"
+    "ethers": "^5.7.2",
+    "axios": "^1.6.0"
   },
   "devDependencies": {},
   "keywords": ["supernet", "avalanche", "precompile", "blockchain"],
