@@ -16,6 +16,10 @@ const { ethers } = require('ethers');
 const { spawn, exec } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const { RobustContractWrapper } = require('./utils/RobustContractWrapper');
+const { networkResilience } = require('./utils/NetworkResilience');
+const { securityValidator } = require('./utils/SecurityValidator');
+const { setupGlobalErrorHandling } = require('./utils/ErrorHandler');
 
 // Configuration
 const CONFIG = {
@@ -74,6 +78,8 @@ class Sprint3IntegrationTester {
       faucetTxHash: null,
       kvTxHash: null
     };
+    this.errorHandler = setupGlobalErrorHandling();
+    this.contractWrapper = null;
   }
 
   log(level, message, details = '') {

@@ -8,6 +8,8 @@
     "test:explorer": "node scripts/test_explorer_integration.js",
     "test:integration": "node scripts/test_end_to_end_integration.js",
     "test:performance": "node scripts/test_performance_sprint3.js",
+    "test:error-handling": "node scripts/test_error_handling.js",
+    "validate:deployment": "node scripts/validate_deployment.js",
     "test:smart-contracts": "cd smart-contracts && npm test",
     "validate:genesis": "node scripts/validate_genesis.js",
     "generate:genesis": "node scripts/generate_genesis.js",

@@ -2,7 +2,7 @@
 
 /**
  * Smart Contract Performance Testing Module
- * 
+ *
  * Focused testing for KeyValueManager smart contract performance
  * Following clean code principles with functions under 40 lines
  */
@@ -10,6 +10,8 @@
 const { ethers } = require('ethers');
 const fs = require('fs');
 const path = require('path');
+const { RobustContractWrapper } = require('../utils/RobustContractWrapper');
+const { setupGlobalErrorHandling } = require('../utils/ErrorHandler');
 
 // Configuration constants
 const CONFIG = {
@@ -32,6 +34,8 @@ class SmartContractPerformanceTester {
   constructor() {
     this.contractAddress = null;
     this.results = {};
+    this.errorHandler = setupGlobalErrorHandling();
+    this.contractWrapper = null;
   }
 
   /**
@@ -63,13 +67,21 @@ class SmartContractPerformanceTester {
   }
 
   /**
-   * Create contract instance for testing
-   * @returns {ethers.Contract} Contract instance
+   * Create robust contract wrapper for testing
+   * @returns {RobustContractWrapper} Contract wrapper instance
    */
   async createContractInstance() {
     const provider = new ethers.JsonRpcProvider(CONFIG.rpc);
     const wallet = new ethers.Wallet(CONFIG.testPrivateKey, provider);
-    return new ethers.Contract(this.contractAddress, KEY_VALUE_MANAGER_ABI, wallet);
+
+    this.contractWrapper = new RobustContractWrapper(
+      this.contractAddress,
+      KEY_VALUE_MANAGER_ABI,
+      provider,
+      wallet
+    );
+
+    return this.contractWrapper;
   }
 
   /**
@@ -86,7 +98,7 @@ class SmartContractPerformanceTester {
 
     for (let i = 0; i < iterations; i++) {
       const startTime = Date.now();
-      
+
       try {
         await this.executeOperation(contract, operation, testKey, testValue);
         times.push(Date.now() - startTime);
@@ -99,23 +111,22 @@ class SmartContractPerformanceTester {
   }
 
   /**
-   * Execute specific contract operation
-   * @param {ethers.Contract} contract Contract instance
+   * Execute specific contract operation using robust wrapper
+   * @param {RobustContractWrapper} contractWrapper Contract wrapper instance
    * @param {string} operation Operation name
    * @param {bytes32} testKey Test key
    * @param {bytes} testValue Test value
    */
-  async executeOperation(contract, operation, testKey, testValue) {
+  async executeOperation(contractWrapper, operation, testKey, testValue) {
     switch (operation) {
       case 'set':
-        const tx = await contract.set(testKey, testValue);
-        await tx.wait();
+        await contractWrapper.write('set', [testKey, testValue]);
         break;
       case 'get':
-        await contract.get(testKey);
+        await contractWrapper.read('get', [testKey]);
         break;
       case 'exists':
-        await contract.exists(testKey);
+        await contractWrapper.read('exists', [testKey]);
         break;
       default:
         throw new Error(`Unknown operation: ${operation}`);
@@ -141,18 +152,17 @@ class SmartContractPerformanceTester {
   }
 
   /**
-   * Test batch operation performance
-   * @param {ethers.Contract} contract Contract instance
+   * Test batch operation performance using robust wrapper
+   * @param {RobustContractWrapper} contractWrapper Contract wrapper instance
    * @param {number} batchSize Number of operations in batch
    * @returns {Object} Performance metrics
    */
-  async testBatchOperation(contract, batchSize) {
+  async testBatchOperation(contractWrapper, batchSize) {
     const pairs = this.createTestPairs(batchSize);
     const startTime = Date.now();
 
     try {
-      const tx = await contract.batchSet(pairs);
-      const receipt = await tx.wait();
+      const receipt = await contractWrapper.write('batchSet', [pairs]);
       const duration = Date.now() - startTime;
 
       return {
@@ -183,22 +193,21 @@ class SmartContractPerformanceTester {
   }
 
   /**
-   * Test gas consumption for contract operations
-   * @param {ethers.Contract} contract Contract instance
+   * Test gas consumption for contract operations using robust wrapper
+   * @param {RobustContractWrapper} contractWrapper Contract wrapper instance
    * @returns {Object} Gas consumption metrics
    */
-  async testGasConsumption(contract) {
+  async testGasConsumption(contractWrapper) {
     const testKey = ethers.keccak256(ethers.toUtf8Bytes(`gas-test-${Date.now()}`));
     const testValue = ethers.toUtf8Bytes('Gas test value');
 
     try {
       // Test set operation gas
-      const setTx = await contract.set(testKey, testValue);
-      const setReceipt = await setTx.wait();
+      const setReceipt = await contractWrapper.write('set', [testKey, testValue]);
 
       // Test read operations gas estimates
-      const getGasEstimate = await contract.get.estimateGas(testKey);
-      const existsGasEstimate = await contract.exists.estimateGas(testKey);
+      const getGasEstimate = await contractWrapper.estimateGas('get', [testKey]);
+      const existsGasEstimate = await contractWrapper.estimateGas('exists', [testKey]);
 
       return {
         set: {
@@ -223,30 +232,30 @@ class SmartContractPerformanceTester {
     }
 
     try {
-      const contract = await this.createContractInstance();
+      const contractWrapper = await this.createContractInstance();
       const testKey = ethers.keccak256(ethers.toUtf8Bytes(`perf-test-${Date.now()}`));
       const testValue = ethers.toUtf8Bytes('Performance test value');
 
       // Test individual operations
       const operations = ['set', 'get', 'exists'];
       const singleOpResults = {};
-      
+
       for (const operation of operations) {
         singleOpResults[operation] = await this.testSingleOperation(
-          contract, operation, testKey, testValue
+          contractWrapper, operation, testKey, testValue
         );
       }
 
       // Test batch operations
       const batchSizes = [3, 5, 10];
       const batchResults = {};
-      
+
       for (const size of batchSizes) {
-        batchResults[`batch_${size}`] = await this.testBatchOperation(contract, size);
+        batchResults[`batch_${size}`] = await this.testBatchOperation(contractWrapper, size);
       }
 
       // Test gas consumption
-      const gasResults = await this.testGasConsumption(contract);
+      const gasResults = await this.testGasConsumption(contractWrapper);
 
       return {
         singleOperations: singleOpResults,
@@ -265,14 +274,14 @@ class SmartContractPerformanceTester {
    */
   logResults(results) {
     console.log('🔧 Smart Contract Performance Results:');
-    
+
     if (results.error) {
       console.log(`❌ Error: ${results.error}`);
       return;
     }
 
     console.log(`📋 Contract: ${results.contractAddress}`);
-    
+
     // Log single operation results
     Object.entries(results.singleOperations).forEach(([op, metrics]) => {
       if (metrics.error) {
