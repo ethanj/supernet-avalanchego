@@ -1,0 +1,18 @@
+{
+  "environment": "testnet",
+  "chainId": 100000,
+  "generated": "2025-07-11T06:41:19.153Z",
+  "files": [
+    "c_chain_genesis.json",
+    "network_config.json",
+    "validators.json"
+  ],
+  "precompiles": {
+    "kvStore": {
+      "address": "0x0300000000000000000000000000000000000001",
+      "enabled": true
+    }
+  },
+  "preFundedAccounts": 0,
+  "totalPreFunding": "0 AVAX"
+}

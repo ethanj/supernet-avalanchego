@@ -1,0 +1,52 @@
+{
+  "config": {
+    "chainId": 100000,
+    "homesteadBlock": 0,
+    "eip150Block": 0,
+    "eip150Hash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "eip155Block": 0,
+    "eip158Block": 0,
+    "byzantiumBlock": 0,
+    "constantinopleBlock": 0,
+    "petersburgBlock": 0,
+    "istanbulBlock": 0,
+    "muirGlacierBlock": 0,
+    "subnetEVMTimestamp": 0,
+    "feeConfig": {
+      "gasLimit": 12000000,
+      "targetBlockRate": 2,
+      "minBaseFee": 50000000000,
+      "targetGas": 12000000,
+      "baseFeeChangeDenominator": 36,
+      "minBlockGasCost": 0,
+      "maxBlockGasCost": 1000000,
+      "blockGasCostStep": 200000
+    },
+    "genesisPrecompiles": {
+      "0x0300000000000000000000000000000000000001": {
+        "blockTimestamp": 0,
+        "disable": false,
+        "gasSchedule": {
+          "set": 20000,
+          "get": 5000,
+          "delete": 15000,
+          "exists": 3000,
+          "keys": 10000
+        }
+      }
+    }
+  },
+  "nonce": "0x0",
+  "timestamp": "0x6870b20f",
+  "extraData": "0x00",
+  "gasLimit": "0xb71b00",
+  "difficulty": "0x0",
+  "mixHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+  "coinbase": "0x0000000000000000000000000000000000000000",
+  "alloc": {},
+  "airdropHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+  "airdropAmount": null,
+  "number": "0x0",
+  "gasUsed": "0x0",
+  "parentHash": "0x0000000000000000000000000000000000000000000000000000000000000000"
+}

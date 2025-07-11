@@ -1,0 +1,18 @@
+{
+  "validators": [],
+  "delegators": [],
+  "minValidatorStake": "2000000000000000000000",
+  "maxValidatorStake": "3000000000000000000000000",
+  "minDelegatorStake": "25000000000000000000",
+  "minDelegationFee": 20000,
+  "maxValidationPeriod": 31536000,
+  "maxDelegationPeriod": 31536000,
+  "minStakeDuration": 86400,
+  "maxStakeDuration": 31536000,
+  "rewardConfig": {
+    "maxConsumptionRate": 120000,
+    "minConsumptionRate": 100000,
+    "mintingPeriod": 31536000,
+    "supplyCap": 7.2e+26
+  }
+}

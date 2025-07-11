@@ -1,0 +1,24 @@
+{
+  "network": {
+    "name": "SuperNet testnet",
+    "chainId": 100000,
+    "environment": "testnet",
+    "consensus": "subnet-evm",
+    "features": {
+      "kvPrecompile": true,
+      "customGasSchedule": true
+    }
+  },
+  "rpc": {
+    "endpoints": [],
+    "wsEndpoints": []
+  },
+  "explorer": {
+    "enabled": true,
+    "url": ""
+  },
+  "faucet": {
+    "enabled": true,
+    "url": ""
+  }
+}

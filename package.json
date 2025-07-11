@@ -6,7 +6,9 @@
   "scripts": {
     "test:precompile": "node scripts/test_precompile_integration.js",
     "test:explorer": "node scripts/test_explorer_integration.js",
-    "test": "npm run test:precompile && npm run test:explorer"
+    "validate:genesis": "node scripts/validate_genesis.js",
+    "generate:genesis": "node scripts/generate_genesis.js",
+    "test": "npm run validate:genesis && npm run test:precompile && npm run test:explorer"
   },
   "dependencies": {
     "ethers": "^5.7.2",
