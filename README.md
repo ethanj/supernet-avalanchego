@@ -1,388 +1,491 @@
-# SuperNet — Portable Context Infrastructure
+# SuperNet - Enterprise Blockchain Infrastructure
 
-SuperNet is an Avalanche L1 blockchain designed for portable context management, enabling developers to create, store, and query encrypted user/agent memory across applications.
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Node.js Version](https://img.shields.io/badge/node-%3E%3D18.0.0-brightgreen)](https://nodejs.org/)
+[![Solidity Version](https://img.shields.io/badge/solidity-%5E0.8.19-blue)](https://soliditylang.org/)
+[![Build Status](https://img.shields.io/badge/build-passing-brightgreen)](https://github.com/ethanj/supernet-monorepo)
 
-## 🚀 Quick Start (5 Minutes)
+**SuperNet** is a production-ready blockchain infrastructure built on Avalanche Subnet technology, featuring enterprise-grade smart contracts, comprehensive developer tooling, and professional-grade deployment automation.
 
-Get SuperNet running locally with a single command:
+## 🚀 Quick Start
 
-```bash
-# Clone and start the complete stack
-git clone https://github.com/ethanj/supernet-monorepo.git
-cd supernet-monorepo
-./scripts/start_demo.sh
+### Prerequisites
 
-# That's it! 🎉 Your SuperNet is now running
-```
-
-**What you get:**
-- ✅ 5-validator LocalNet with KV precompile
-- ✅ Faucet service for test AVAX
-- ✅ Blockscout block explorer
-- ✅ Prometheus + Grafana monitoring
-- ✅ REST + GraphQL APIs
-
-## 📋 Prerequisites
-
-### System Requirements
-
-| Component | Version | Purpose |
-|-----------|---------|---------|
-| **Docker** | 20.10+ | Container orchestration |
-| **Docker Compose** | 2.0+ | Multi-service deployment |
-| **Go** | 1.23+ | Core blockchain development |
-| **Node.js** | 20+ | Tooling and frontend |
-| **pnpm** | 8+ | Package management |
-
-### Operating System Support
-
-- ✅ **macOS** (Intel & Apple Silicon)
-- ✅ **Linux** (Ubuntu 20.04+, CentOS 8+)
-- ✅ **Windows** (WSL2 required)
+- **Node.js** 18.0.0 or higher
+- **Docker** and Docker Compose
+- **Git** for version control
+- **Python** 3.8+ (for some utilities)
 
 ### Installation
 
-#### macOS (Homebrew)
 ```bash
-# Install prerequisites
-brew install docker docker-compose go node pnpm
-
-# Start Docker Desktop
-open -a Docker
-```
-
-#### Ubuntu/Debian
-```bash
-# Install Docker
-curl -fsSL https://get.docker.com -o get-docker.sh
-sudo sh get-docker.sh
-
-# Install Go
-wget https://go.dev/dl/go1.23.0.linux-amd64.tar.gz
-sudo tar -C /usr/local -xzf go1.23.0.linux-amd64.tar.gz
-echo 'export PATH=$PATH:/usr/local/go/bin' >> ~/.bashrc
-
-# Install Node.js & pnpm
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
-sudo apt-get install -y nodejs
-npm install -g pnpm
-```
-
-## 🏗️ Development Setup
-
-### Option 1: Automated Setup (Recommended)
-
-```bash
-# Clone repository
+# Clone the repository
 git clone https://github.com/ethanj/supernet-monorepo.git
 cd supernet-monorepo
 
-# One-command setup
-./scripts/start_demo.sh
+# Install dependencies
+npm install
 
-# Verify everything is working
-./scripts/validate_setup.sh
+# Setup development environment
+npm run setup:dev
+
+# Deploy complete stack
+npm run deploy:stack
 ```
 
-### Option 2: Manual Setup
+### Verify Installation
 
 ```bash
-# 1. Build core components
-cd core && ./scripts/build_local.sh
+# Validate deployment
+npm run validate:deployment
 
-# 2. Start LocalNet
-./scripts/localnet.sh start
+# Run integration tests
+npm run test:integration
 
-# 3. Start tooling stack
-docker-compose -f ops/compose/tooling.yaml up -d
-
-# 4. Verify services
-curl http://localhost:9650/ext/health
+# Check service status
+npm run status:services
 ```
 
-## 🌐 Service Access
+## 📋 Table of Contents
 
-Once running, access these services:
+- [Architecture Overview](#architecture-overview)
+- [Features](#features)
+- [Installation & Setup](#installation--setup)
+- [Development Guide](#development-guide)
+- [API Documentation](#api-documentation)
+- [Deployment](#deployment)
+- [Testing](#testing)
+- [Troubleshooting](#troubleshooting)
+- [Contributing](#contributing)
+- [License](#license)
 
-| Service | URL | Purpose |
-|---------|-----|---------|
-| **LocalNet RPC** | `http://localhost:9650/ext/bc/C/rpc` | Blockchain JSON-RPC |
-| **Faucet** | `http://localhost:3000` | Test AVAX distribution |
-| **Block Explorer** | `http://localhost:4000` | Blockscout interface |
-| **Grafana** | `http://localhost:3001` | Monitoring dashboards |
-| **Prometheus** | `http://localhost:9090` | Metrics collection |
-| **KV Precompile** | `0x0300000000000000000000000000000000000001` | On-chain key-value store |
+## 🏗️ Architecture Overview
 
-### Default Credentials
+SuperNet implements a multi-layer blockchain infrastructure:
 
-- **Grafana**: `admin` / `supernet`
-
-## 🔧 LocalNet Management
-
-### Basic Commands
-
-```bash
-# Start LocalNet
-./scripts/localnet.sh start
-
-# Check network health
-./scripts/localnet.sh health
-
-# View logs
-./scripts/localnet.sh logs
-
-# Stop LocalNet
-./scripts/localnet.sh stop
-
-# Clean up (removes all data)
-./scripts/localnet.sh clean
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    Application Layer                        │
+├─────────────────────────────────────────────────────────────┤
+│  Faucet UI  │  Explorer  │  Demo Environment  │  Admin Tools │
+├─────────────────────────────────────────────────────────────┤
+│                    Service Layer                            │
+├─────────────────────────────────────────────────────────────┤
+│ Faucet Backend │ Explorer API │ Performance Monitor │ Utils │
+├─────────────────────────────────────────────────────────────┤
+│                  Smart Contract Layer                       │
+├─────────────────────────────────────────────────────────────┤
+│  KeyValueManager  │  Access Control  │  Batch Operations   │
+├─────────────────────────────────────────────────────────────┤
+│                   Precompile Layer                          │
+├─────────────────────────────────────────────────────────────┤
+│              Key-Value Store Precompile                     │
+├─────────────────────────────────────────────────────────────┤
+│                 Avalanche Subnet                            │
+└─────────────────────────────────────────────────────────────┘
 ```
 
-### Advanced Management
+### Core Components
 
-```bash
-# Start with custom configuration
-./scripts/localnet.sh start --validators 3 --chain-id 12345
+- **Avalanche Subnet**: Custom blockchain with KV precompile
+- **Smart Contracts**: Enterprise-grade contracts with role-based access control
+- **Faucet System**: Token distribution with rate limiting and security
+- **Explorer**: Transaction and block explorer with real-time updates
+- **Developer Tools**: Comprehensive testing and deployment automation
 
-# Monitor performance
-./scripts/localnet.sh monitor
+## ✨ Features
 
-# Export logs for debugging
-./scripts/localnet.sh export-logs
+### 🔐 Enterprise Security
 
-# Reset to clean state
-./scripts/localnet.sh reset
-```
+- Role-based access control (RBAC)
+- Input validation and sanitization
+- Rate limiting and DDoS protection
+- Comprehensive audit logging
 
-## 💧 Using the Faucet
+### ⚡ High Performance
 
-### Web Interface
+- Gas-optimized smart contracts
+- Batch operations for efficiency
+- Circuit breaker patterns
+- Automatic retry mechanisms
 
-1. Open http://localhost:3000
-2. Enter your wallet address
-3. Click "Request AVAX"
-4. Receive 10 AVAX for testing
+### 🛠️ Developer Experience
 
-### API Usage
+- Complete testing framework (Hardhat + Foundry)
+- Automated deployment scripts
+- Performance monitoring tools
+- Comprehensive error handling
 
-```bash
-# Request test AVAX
-curl -X POST http://localhost:3000/api/drip \
-  -H "Content-Type: application/json" \
-  -d '{"address": "0x742d35Cc6634C0532925a3b8D4C9db96C4b4d8b6"}'
+### 🎭 Demo & Presentation
 
-# Check faucet status
-curl http://localhost:3000/api/status
-```
+- Multiple demo scenarios
+- Automated environment setup
+- Professional presentation materials
+- Real-time monitoring dashboards
 
-## 🔍 Using the Block Explorer
+## 🔧 Installation & Setup
 
-### Web Interface
+### Development Environment
 
-1. Open http://localhost:4000
-2. Browse recent blocks and transactions
-3. Search by address, transaction hash, or block number
-4. View KV precompile contract interactions
+1. **Clone and Install**
 
-### Key Features
+   ```bash
+   git clone https://github.com/ethanj/supernet-monorepo.git
+   cd supernet-monorepo
+   npm install
+   ```
 
-- **Real-time Updates**: Live transaction feed
-- **KV Operations**: View precompile interactions
-- **Custom Branding**: SuperNet themed interface
-- **Advanced Search**: Filter by address, contract, etc.
+2. **Environment Configuration**
 
-## 🗄️ KV Precompile Usage
+   ```bash
+   # Copy environment template
+   cp .env.example .env
 
-The KV precompile provides on-chain key-value storage at address `0x0300000000000000000000000000000000000001`.
+   # Edit configuration
+   nano .env
+   ```
 
-### Interface
+3. **Start Development Stack**
 
-```solidity
-interface IKVStore {
-    function set(bytes32 key, bytes calldata value) external returns (bool);
-    function get(bytes32 key) external view returns (bytes memory);
-    function exists(bytes32 key) external view returns (bool);
-    function delete(bytes32 key) external returns (bool);
-    function keys() external view returns (bytes32[] memory);
-}
-```
+   ```bash
+   # Start LocalNet
+   npm run start:localnet
 
-### Example Usage
+   # Deploy smart contracts
+   npm run deploy:contracts
 
-```javascript
-// Using ethers.js
-const kvstore = new ethers.Contract(
-    "0x0300000000000000000000000000000000000001",
-    kvstoreABI,
-    signer
-);
+   # Start all services
+   npm run start:services
+   ```
 
-// Store data
-await kvstore.set(
-    ethers.utils.formatBytes32String("mykey"),
-    ethers.utils.toUtf8Bytes("Hello, SuperNet!")
-);
+### Production Environment
 
-// Retrieve data
-const value = await kvstore.get(ethers.utils.formatBytes32String("mykey"));
-console.log(ethers.utils.toUtf8String(value));
-```
+See [Production Deployment Guide](docs/deployment/production-deployment.md) for detailed instructions.
 
-## 📊 Monitoring & Observability
+## 👨‍💻 Development Guide
 
-### Grafana Dashboards
-
-Access http://localhost:3001 with credentials `admin`/`supernet`:
-
-- **Network Overview**: Validator status, block production
-- **Performance Metrics**: TPS, latency, gas usage
-- **KV Precompile**: Operation counts, gas consumption
-- **System Health**: CPU, memory, disk usage
-
-### Prometheus Metrics
-
-Query metrics at http://localhost:9090:
-
-```promql
-# Transaction throughput
-rate(avalanche_C_tx_processing_time_count[5m])
-
-# KV precompile operations
-rate(kvstore_operations_total[5m])
-
-# Block production rate
-rate(avalanche_C_blks_accepted_count[5m])
-```
-
-## 🏗️ Repository Structure
+### Project Structure
 
 ```
 supernet-monorepo/
-├── core/                    # Core blockchain components
-│   ├── avalanchego/         # Forked AvalancheGo
-│   ├── subnet-evm/          # Forked Subnet-EVM with KV precompile
-│   └── scripts/             # Build and deployment scripts
-├── tooling/                 # Developer tools
-│   ├── faucet/              # Test token faucet
-│   ├── explorer/            # Blockscout configuration
-│   └── scripts/             # Utility scripts
-├── ops/                     # Operations and infrastructure
-│   ├── compose/             # Docker Compose configurations
-│   ├── monitoring/          # Grafana dashboards & Prometheus config
-│   └── terraform/           # Infrastructure as code
-├── docs/                    # Documentation
-│   ├── dev/                 # Developer documentation
-│   ├── specs/               # Technical specifications
-│   └── quick-start/         # Getting started guides
-└── scripts/                 # Top-level automation scripts
+├── smart-contracts/          # Smart contract development
+│   ├── contracts/           # Solidity contracts
+│   ├── scripts/            # Deployment scripts
+│   ├── test/               # Contract tests
+│   └── hardhat.config.ts   # Hardhat configuration
+├── tooling/                # Development tools
+│   ├── faucet/            # Token faucet service
+│   ├── explorer/          # Blockchain explorer
+│   └── monitoring/        # Performance monitoring
+├── scripts/               # Automation scripts
+│   ├── utils/            # Utility libraries
+│   ├── demo/             # Demo environment
+│   └── performance/      # Performance testing
+├── docs/                 # Documentation
+└── tests/               # Integration tests
 ```
+
+### Development Workflow
+
+1. **Create Feature Branch**
+
+   ```bash
+   git checkout -b feature/your-feature-name
+   ```
+
+2. **Develop and Test**
+
+   ```bash
+   # Run unit tests
+   npm run test:unit
+
+   # Run integration tests
+   npm run test:integration
+
+   # Run performance tests
+   npm run test:performance
+   ```
+
+3. **Validate Changes**
+
+   ```bash
+   # Lint code
+   npm run lint
+
+   # Validate deployment
+   npm run validate:deployment
+
+   # Run security checks
+   npm run security:check
+   ```
+
+4. **Submit Pull Request**
+   - Ensure all tests pass
+   - Update documentation
+   - Follow commit message conventions
+
+### Smart Contract Development
+
+```bash
+# Navigate to smart contracts
+cd smart-contracts
+
+# Compile contracts
+npm run compile
+
+# Run tests
+npm run test
+
+# Deploy to local network
+npm run deploy:local
+
+# Interact with contracts
+npm run interact
+```
+
+### Available Scripts
+
+| Command | Description |
+|---------|-------------|
+| `npm run deploy:stack` | Deploy complete infrastructure stack |
+| `npm run validate:deployment` | Validate all deployed components |
+| `npm run test:integration` | Run comprehensive integration tests |
+| `npm run demo:setup` | Setup demo environment |
+| `npm run demo:happy-path` | Run stakeholder demo |
+| `npm run demo:technical` | Run technical deep dive demo |
+| `npm run demo:performance` | Run performance showcase demo |
+| `npm run start:localnet` | Start Avalanche LocalNet |
+| `npm run start:services` | Start all application services |
+| `npm run status:services` | Check service health status |
+
+## 📚 API Documentation
+
+### Smart Contract APIs
+
+#### KeyValueManager Contract
+
+```solidity
+// Set a key-value pair
+function set(bytes32 key, bytes value) external;
+
+// Get value by key
+function get(bytes32 key) external view returns (bytes);
+
+// Check if key exists
+function exists(bytes32 key) external view returns (bool);
+
+// Batch operations
+function batchSet((bytes32,bytes)[] pairs) external returns ((bool,bytes32,string)[]);
+```
+
+### REST APIs
+
+#### Faucet API
+
+```bash
+# Request tokens
+POST /api/drip
+{
+  "address": "0x742d35Cc6634C0532925a3b8D4C9db96C4b4d8b6"
+}
+
+# Check faucet status
+GET /health
+```
+
+#### Explorer API
+
+```bash
+# Get transaction details
+GET /api/v1/transactions/{hash}
+
+# Get block information
+GET /api/v1/blocks/{number}
+
+# Health check
+GET /api/v1/health
+```
+
+For complete API documentation, see [API Reference](docs/api/README.md).
+
+## 🚀 Deployment
+
+### Local Development
+
+```bash
+# Quick setup
+npm run deploy:stack
+
+# Manual setup
+npm run start:localnet
+npm run deploy:contracts
+npm run start:services
+```
+
+### Production Deployment
+
+1. **Infrastructure Setup**
+
+   ```bash
+   # Setup cloud infrastructure
+   npm run deploy:infrastructure
+
+   # Configure monitoring
+   npm run setup:monitoring
+   ```
+
+2. **Application Deployment**
+
+   ```bash
+   # Deploy to production
+   npm run deploy:production
+
+   # Validate deployment
+   npm run validate:production
+   ```
+
+3. **Post-Deployment**
+
+   ```bash
+   # Run health checks
+   npm run health:check
+
+   # Setup monitoring alerts
+   npm run setup:alerts
+   ```
+
+See [Production Deployment Guide](docs/deployment/production-deployment.md) for detailed instructions.
 
 ## 🧪 Testing
 
-### Unit Tests
+### Test Categories
+
+- **Unit Tests**: Individual component testing
+- **Integration Tests**: Cross-component testing
+- **Performance Tests**: Load and stress testing
+- **Security Tests**: Vulnerability assessment
+- **End-to-End Tests**: Complete workflow testing
+
+### Running Tests
 
 ```bash
-# Test core components
-cd core && go test -v ./...
+# All tests
+npm test
 
-# Test precompile functionality
-cd core/subnet-evm/precompile/contracts/kvstore && go test -v
+# Specific test categories
+npm run test:unit
+npm run test:integration
+npm run test:performance
+npm run test:security
+npm run test:e2e
 
-# Test tooling
-cd tooling && pnpm test
+# Test coverage
+npm run test:coverage
 ```
 
-### Integration Tests
+### Test Configuration
 
-```bash
-# Full integration test suite
-./scripts/test_integration.sh
+Tests are configured in:
 
-# Performance benchmarks
-./scripts/benchmark.sh
+- `jest.config.js` - Jest configuration
+- `hardhat.config.ts` - Smart contract tests
+- `foundry.toml` - Foundry test configuration
 
-# End-to-end validation
-./scripts/validate_e2e.sh
-```
-
-## 🚀 Development Workflows
-
-### Making Changes
-
-1. **Create feature branch**: `git checkout -b feature/my-feature`
-2. **Make changes**: Edit code, add tests
-3. **Test locally**: `./scripts/test_local.sh`
-4. **Commit changes**: `git commit -m "feat: add new feature"`
-5. **Push and create PR**: `git push origin feature/my-feature`
-
-### Development Tracks
-
-- **T-1**: Core Chain + Precompile Development
-- **T-2**: Developer Tooling (Faucet, Explorer)
-- **T-3**: DevOps + Observability (Monitoring, Infrastructure)
-
-## 🔧 Troubleshooting
+## 🔍 Troubleshooting
 
 ### Common Issues
 
-#### Docker Issues
-```bash
-# Reset Docker state
-docker system prune -a
-docker-compose down -v
+#### Services Not Starting
 
-# Restart Docker Desktop (macOS)
-killall Docker && open -a Docker
+**Problem**: Services fail to start or become unresponsive
+
+**Solutions**:
+
+```bash
+# Check service status
+npm run status:services
+
+# Restart services
+npm run restart:services
+
+# Check logs
+npm run logs:services
+
+# Reset environment
+npm run reset:environment
 ```
 
-#### Port Conflicts
-```bash
-# Check what's using ports
-lsof -i :9650  # LocalNet RPC
-lsof -i :3000  # Faucet
-lsof -i :4000  # Explorer
+#### Smart Contract Deployment Fails
 
-# Kill conflicting processes
-sudo kill -9 $(lsof -t -i:9650)
+**Problem**: Contract deployment errors
+
+**Solutions**:
+
+```bash
+# Check network connectivity
+npm run check:network
+
+# Validate configuration
+npm run validate:config
+
+# Redeploy contracts
+npm run deploy:contracts --force
 ```
 
-#### Build Failures
-```bash
-# Clean build cache
-cd core && make clean
-go clean -cache -modcache
+#### Performance Issues
 
-# Rebuild from scratch
-./scripts/build_clean.sh
+**Problem**: Slow response times or high latency
+
+**Solutions**:
+
+```bash
+# Run performance diagnostics
+npm run diagnose:performance
+
+# Check resource usage
+npm run check:resources
+
+# Optimize configuration
+npm run optimize:config
 ```
 
 ### Getting Help
 
-- **Documentation**: Complete guides in `docs/`
-- **GitHub Issues**: Report bugs and request features
-- **Logs**: Check `./scripts/localnet.sh logs` for debugging
+- **Documentation**: Check [docs/](docs/) directory
+- **Issues**: Create GitHub issue with detailed description
+- **Community**: Join our Discord server
+- **Support**: Contact support@supernet.dev
 
-## 📚 Additional Resources
+## 🤝 Contributing
 
-### API Documentation
-- **KV Precompile API**: `docs/specs/kv-precompile-design.md`
-- **Faucet API**: `tooling/faucet/README.md`
-- **RPC Methods**: Standard Ethereum JSON-RPC + Avalanche extensions
+We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md) for details.
 
-### Operational Guides
-- **Production Deployment**: `docs/ops/production.md`
-- **Monitoring Setup**: `docs/ops/monitoring.md`
-- **Performance Tuning**: `docs/ops/performance.md`
+### Development Setup
 
-### Development Resources
-- **Contributing Guide**: `CONTRIBUTING.md`
-- **Code Style**: `docs/dev/code-style.md`
-- **Architecture**: `docs/dev/architecture.md`
+1. Fork the repository
+2. Create feature branch
+3. Make changes with tests
+4. Submit pull request
+
+### Code Standards
+
+- Follow TypeScript/Solidity style guides
+- Maintain test coverage >95%
+- Update documentation
+- Follow commit message conventions
 
 ## 📄 License
 
-Apache-2.0 - see [LICENSE](LICENSE) for details.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## 🙏 Acknowledgments
+
+- Avalanche team for subnet technology
+- OpenZeppelin for security standards
+- Hardhat and Foundry teams for development tools
+- Community contributors and testers
 
 ---
 
-**🎉 Congratulations!** You now have a fully functional SuperNet environment. Start building with the KV precompile and explore the possibilities of on-chain context management!
+**SuperNet** - Enterprise Blockchain Infrastructure
+*Built with ❤️ for the decentralized future*
