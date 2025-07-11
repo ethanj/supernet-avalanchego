@@ -1,0 +1,17 @@
+{
+  "name": "supernet-monorepo",
+  "version": "1.0.0",
+  "description": "SuperNet monorepo with KV precompile testing",
+  "main": "index.js",
+  "scripts": {
+    "test:precompile": "node scripts/test_precompile_integration.js",
+    "test": "npm run test:precompile"
+  },
+  "dependencies": {
+    "ethers": "^5.7.2"
+  },
+  "devDependencies": {},
+  "keywords": ["supernet", "avalanche", "precompile", "blockchain"],
+  "author": "SuperNet Labs",
+  "license": "MIT"
+}

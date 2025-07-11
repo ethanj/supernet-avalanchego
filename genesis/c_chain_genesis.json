@@ -23,7 +23,7 @@
       "blockGasCostStep": 200000
     },
     "genesisPrecompiles": {
-      "0x0300000000000000000000000000000000000000": {
+      "0x0300000000000000000000000000000000000001": {
         "blockTimestamp": 0,
         "disable": false,
         "gasSchedule": {
