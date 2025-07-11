@@ -1,0 +1,89 @@
+# Simplified SuperNet Blockscout Explorer
+# Focus on working integration over complex features
+
+FROM blockscout/blockscout:latest
+
+# Switch to root for setup
+USER root
+
+# Create directories for custom assets
+RUN mkdir -p /app/custom/css /app/custom/js /app/custom/images
+
+# Copy custom assets
+COPY compose/blockscout/custom.css /app/custom/css/
+COPY compose/blockscout/logos/ /app/custom/images/
+
+# Create simple KV precompile detection script
+RUN cat > /app/custom/js/kv_precompile.js << 'EOF'
+// Simple KV Precompile Detection for SuperNet
+(function() {
+  'use strict';
+  
+  const KV_ADDRESS = '0x0300000000000000000000000000000000000001';
+  
+  // Add KV precompile badge to transactions
+  function addKVBadges() {
+    const addressLinks = document.querySelectorAll('a[href*="' + KV_ADDRESS.toLowerCase() + '"]');
+    addressLinks.forEach(link => {
+      if (!link.querySelector('.kv-badge')) {
+        const badge = document.createElement('span');
+        badge.className = 'kv-badge';
+        badge.textContent = 'KV';
+        badge.style.cssText = 'background: #10b981; color: white; padding: 2px 6px; border-radius: 3px; font-size: 10px; margin-left: 5px;';
+        link.appendChild(badge);
+      }
+    });
+  }
+  
+  // Run on page load and DOM changes
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', addKVBadges);
+  } else {
+    addKVBadges();
+  }
+  
+  // Watch for dynamic content
+  const observer = new MutationObserver(addKVBadges);
+  observer.observe(document.body, { childList: true, subtree: true });
+})();
+EOF
+
+# Create startup script that injects custom assets
+RUN cat > /app/bin/start_with_custom.sh << 'EOF'
+#!/bin/bash
+set -e
+
+echo "🎨 Injecting SuperNet customizations..."
+
+# Inject custom CSS into the main CSS file
+if [ -f "/app/custom/css/custom.css" ]; then
+  echo "/* SuperNet Custom Styles */" >> /app/priv/static/css/app.css
+  cat /app/custom/css/custom.css >> /app/priv/static/css/app.css
+  echo "✅ Custom CSS injected"
+fi
+
+# Inject custom JavaScript
+if [ -f "/app/custom/js/kv_precompile.js" ]; then
+  echo "/* SuperNet KV Precompile Detection */" >> /app/priv/static/js/app.js
+  cat /app/custom/js/kv_precompile.js >> /app/priv/static/js/app.js
+  echo "✅ Custom JavaScript injected"
+fi
+
+echo "🚀 Starting Blockscout with SuperNet customizations..."
+exec /app/bin/blockscout start
+EOF
+
+RUN chmod +x /app/bin/start_with_custom.sh
+
+# Switch back to blockscout user
+USER blockscout
+
+# Use custom startup script
+CMD ["/app/bin/start_with_custom.sh"]
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+  CMD curl -f http://localhost:4000/api/v1/health || exit 1
+
+LABEL description="Simplified SuperNet Blockscout Explorer"
+LABEL version="1.0.0-simple"
