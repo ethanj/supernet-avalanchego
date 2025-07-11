@@ -1,0 +1,24 @@
+name: Trigger Distribution Sync
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  trigger-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger sync in distribution repository
+        uses: peter-evans/repository-dispatch@v3
+        with:
+          token: ${{ secrets.MONOREPO_ACCESS_TOKEN }}
+          repository: ethanj/supernet-node
+          event-type: sync-from-monorepo
+          client-payload: |
+            {
+              "ref": "${{ github.ref }}",
+              "sha": "${{ github.sha }}",
+              "repository": "${{ github.repository }}",
+              "sender": "${{ github.actor }}"
+            }

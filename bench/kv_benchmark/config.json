@@ -1,0 +1,48 @@
+{
+  "scenarios": {
+    "kv_load_test": {
+      "executor": "ramping-vus",
+      "startVUs": 1,
+      "stages": [
+        { "duration": "30s", "target": 20 },
+        { "duration": "2m", "target": 50 },
+        { "duration": "30s", "target": 0 }
+      ],
+      "gracefulRampDown": "10s"
+    },
+    "kv_stress_test": {
+      "executor": "ramping-vus",
+      "startVUs": 1,
+      "stages": [
+        { "duration": "1m", "target": 50 },
+        { "duration": "5m", "target": 100 },
+        { "duration": "1m", "target": 0 }
+      ],
+      "gracefulRampDown": "30s"
+    },
+    "kv_spike_test": {
+      "executor": "ramping-vus",
+      "startVUs": 1,
+      "stages": [
+        { "duration": "30s", "target": 20 },
+        { "duration": "1m", "target": 20 },
+        { "duration": "10s", "target": 100 },
+        { "duration": "1m", "target": 100 },
+        { "duration": "10s", "target": 20 },
+        { "duration": "30s", "target": 0 }
+      ]
+    }
+  },
+  "thresholds": {
+    "http_req_duration": ["p(95)<1000", "p(99)<2000"],
+    "http_req_failed": ["rate<0.1"],
+    "kv_set_success_rate": ["rate>0.95"],
+    "kv_get_success_rate": ["rate>0.95"],
+    "kv_delete_success_rate": ["rate>0.95"],
+    "kv_exists_success_rate": ["rate>0.95"],
+    "kv_keys_success_rate": ["rate>0.95"],
+    "total_kv_operations": ["count>30000"]
+  },
+  "summaryTrendStats": ["avg", "min", "med", "max", "p(90)", "p(95)", "p(99)"],
+  "summaryTimeUnit": "ms"
+}

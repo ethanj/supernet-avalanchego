@@ -1,0 +1,511 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://supernet.io/schemas/supernet-config.schema.json",
+  "title": "SuperNet Configuration Schema",
+  "description": "Formal schema for SuperNet configuration files",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(-[a-zA-Z0-9-]+)?$",
+      "description": "Configuration schema version"
+    },
+    "network": {
+      "$ref": "#/definitions/NetworkConfig"
+    },
+    "services": {
+      "$ref": "#/definitions/ServicesConfig"
+    },
+    "infrastructure": {
+      "$ref": "#/definitions/InfrastructureConfig"
+    },
+    "monitoring": {
+      "$ref": "#/definitions/MonitoringConfig"
+    },
+    "security": {
+      "$ref": "#/definitions/SecurityConfig"
+    }
+  },
+  "required": ["version", "network"],
+  "additionalProperties": false,
+  "definitions": {
+    "NetworkConfig": {
+      "type": "object",
+      "properties": {
+        "networkId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295,
+          "description": "Network ID for the blockchain"
+        },
+        "chainId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295,
+          "description": "Chain ID for EVM compatibility"
+        },
+        "validators": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Number of validators in the network"
+        },
+        "consensus": {
+          "type": "object",
+          "properties": {
+            "snowSampleSize": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 2
+            },
+            "snowQuorumSize": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 2
+            },
+            "blockTime": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60,
+              "default": 2,
+              "description": "Block time in seconds"
+            }
+          },
+          "additionalProperties": false
+        },
+        "precompiles": {
+          "type": "object",
+          "properties": {
+            "kvstore": {
+              "$ref": "#/definitions/KVPrecompileConfig"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": ["networkId", "chainId", "validators"],
+      "additionalProperties": false
+    },
+    "KVPrecompileConfig": {
+      "type": "object",
+      "properties": {
+        "address": {
+          "type": "string",
+          "pattern": "^0x[a-fA-F0-9]{40}$",
+          "description": "Precompile contract address"
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "gasConfig": {
+          "type": "object",
+          "properties": {
+            "setBaseGas": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 20000
+            },
+            "setPerByteGas": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 68
+            },
+            "getBaseGas": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 800
+            },
+            "getPerByteGas": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 68
+            },
+            "existsGas": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 400
+            },
+            "deleteGas": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 5000
+            },
+            "keysBaseGas": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 2000
+            },
+            "keysPerKeyGas": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 400
+            }
+          },
+          "additionalProperties": false
+        },
+        "limits": {
+          "type": "object",
+          "properties": {
+            "maxValueSize": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 32768
+            },
+            "maxAccountSize": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1048576
+            },
+            "maxKeysReturned": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 100
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": ["address"],
+      "additionalProperties": false
+    },
+    "ServicesConfig": {
+      "type": "object",
+      "properties": {
+        "faucet": {
+          "$ref": "#/definitions/FaucetConfig"
+        },
+        "explorer": {
+          "$ref": "#/definitions/ExplorerConfig"
+        },
+        "api": {
+          "$ref": "#/definitions/APIConfig"
+        }
+      },
+      "additionalProperties": false
+    },
+    "FaucetConfig": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535,
+          "default": 3000
+        },
+        "dripAmount": {
+          "type": "string",
+          "pattern": "^\\d+$",
+          "description": "Amount to drip in wei"
+        },
+        "rateLimit": {
+          "type": "object",
+          "properties": {
+            "windowMs": {
+              "type": "integer",
+              "minimum": 1000,
+              "default": 3600000
+            },
+            "maxRequests": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 10
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "ExplorerConfig": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535,
+          "default": 4000
+        },
+        "branding": {
+          "type": "object",
+          "properties": {
+            "networkName": {
+              "type": "string",
+              "default": "SuperNet LocalNet"
+            },
+            "subnetworkName": {
+              "type": "string",
+              "default": "KV Precompile Testnet"
+            },
+            "coinName": {
+              "type": "string",
+              "default": "AVAX"
+            },
+            "logoUrl": {
+              "type": "string",
+              "format": "uri"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "APIConfig": {
+      "type": "object",
+      "properties": {
+        "graphql": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "port": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535,
+              "default": 8080
+            },
+            "consoleEnabled": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          "additionalProperties": false
+        },
+        "rest": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "basePath": {
+              "type": "string",
+              "default": "/api/rest"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "InfrastructureConfig": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string",
+          "enum": ["local", "aws", "gcp", "azure"],
+          "default": "local"
+        },
+        "aws": {
+          "$ref": "#/definitions/AWSConfig"
+        },
+        "docker": {
+          "$ref": "#/definitions/DockerConfig"
+        }
+      },
+      "additionalProperties": false
+    },
+    "AWSConfig": {
+      "type": "object",
+      "properties": {
+        "region": {
+          "type": "string",
+          "default": "us-west-2"
+        },
+        "instanceType": {
+          "type": "string",
+          "default": "t3.medium"
+        },
+        "storageSize": {
+          "type": "integer",
+          "minimum": 20,
+          "default": 100
+        },
+        "keyName": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "DockerConfig": {
+      "type": "object",
+      "properties": {
+        "images": {
+          "type": "object",
+          "properties": {
+            "avalanchego": {
+              "type": "string",
+              "default": "avaplatform/avalanchego:latest"
+            },
+            "faucet": {
+              "type": "string",
+              "default": "ghcr.io/supernet-org/supernet-faucet:latest"
+            },
+            "blockscout": {
+              "type": "string",
+              "default": "blockscout/blockscout:latest"
+            }
+          },
+          "additionalProperties": false
+        },
+        "resources": {
+          "type": "object",
+          "properties": {
+            "memoryLimit": {
+              "type": "string",
+              "pattern": "^\\d+[kmg]?$"
+            },
+            "cpuLimit": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 32
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "MonitoringConfig": {
+      "type": "object",
+      "properties": {
+        "prometheus": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "port": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535,
+              "default": 9090
+            },
+            "scrapeInterval": {
+              "type": "string",
+              "pattern": "^\\d+[smh]$",
+              "default": "15s"
+            }
+          },
+          "additionalProperties": false
+        },
+        "grafana": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "port": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535,
+              "default": 3001
+            }
+          },
+          "additionalProperties": false
+        },
+        "alerts": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "thresholds": {
+              "type": "object",
+              "properties": {
+                "tpsMin": {
+                  "type": "number",
+                  "minimum": 0,
+                  "default": 150
+                },
+                "errorRateMax": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "default": 5
+                },
+                "latencyP95Max": {
+                  "type": "number",
+                  "minimum": 0,
+                  "default": 1000
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "SecurityConfig": {
+      "type": "object",
+      "properties": {
+        "authentication": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "method": {
+              "type": "string",
+              "enum": ["jwt", "basic", "oauth"],
+              "default": "jwt"
+            }
+          },
+          "additionalProperties": false
+        },
+        "cors": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "origins": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "default": ["*"]
+            }
+          },
+          "additionalProperties": false
+        },
+        "rateLimit": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "requestsPerMinute": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 100
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

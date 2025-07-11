@@ -1,0 +1,314 @@
+/* SuperNet Blockscout Custom Styling */
+
+/* Color Palette */
+:root {
+  --supernet-primary: #1a73e8;
+  --supernet-secondary: #34a853;
+  --supernet-accent: #fbbc04;
+  --supernet-dark: #202124;
+  --supernet-light: #f8f9fa;
+  --supernet-border: #dadce0;
+  --supernet-text: #3c4043;
+  --supernet-text-light: #5f6368;
+}
+
+/* Header Styling */
+.navbar-brand {
+  font-weight: 700;
+  color: var(--supernet-primary) !important;
+}
+
+.navbar-brand::after {
+  content: " - KV Chain Explorer";
+  font-weight: 400;
+  color: var(--supernet-text-light);
+  font-size: 0.9em;
+}
+
+/* Navigation */
+.navbar-nav .nav-link {
+  color: var(--supernet-text) !important;
+  font-weight: 500;
+}
+
+.navbar-nav .nav-link:hover {
+  color: var(--supernet-primary) !important;
+}
+
+/* Buttons */
+.btn-primary {
+  background-color: var(--supernet-primary);
+  border-color: var(--supernet-primary);
+}
+
+.btn-primary:hover {
+  background-color: #1557b0;
+  border-color: #1557b0;
+}
+
+.btn-secondary {
+  background-color: var(--supernet-secondary);
+  border-color: var(--supernet-secondary);
+}
+
+.btn-secondary:hover {
+  background-color: #2d8f47;
+  border-color: #2d8f47;
+}
+
+/* Cards */
+.card {
+  border: 1px solid var(--supernet-border);
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.card-header {
+  background-color: var(--supernet-light);
+  border-bottom: 1px solid var(--supernet-border);
+  font-weight: 600;
+  color: var(--supernet-text);
+}
+
+/* Tables */
+.table th {
+  background-color: var(--supernet-light);
+  color: var(--supernet-text);
+  font-weight: 600;
+  border-bottom: 2px solid var(--supernet-border);
+}
+
+.table-hover tbody tr:hover {
+  background-color: rgba(26, 115, 232, 0.05);
+}
+
+/* Links */
+a {
+  color: var(--supernet-primary);
+}
+
+a:hover {
+  color: #1557b0;
+}
+
+/* Footer */
+.footer {
+  background-color: var(--supernet-dark);
+  color: var(--supernet-light);
+}
+
+.footer a {
+  color: var(--supernet-accent);
+}
+
+.footer a:hover {
+  color: #e8ab02;
+}
+
+/* Custom SuperNet Footer Links */
+.footer::after {
+  content: "Powered by SuperNet | KV Precompile Explorer";
+  display: block;
+  text-align: center;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #444;
+  font-size: 0.9em;
+  color: var(--supernet-text-light);
+}
+
+/* KV Precompile Specific Styling */
+.kv-precompile-badge {
+  background-color: var(--supernet-secondary);
+  color: white;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.8em;
+  font-weight: 500;
+}
+
+/* Contract Address Highlighting */
+.contract-address[data-address="0x0300000000000000000000000000000000000000"] {
+  background-color: rgba(52, 168, 83, 0.1);
+  border: 1px solid var(--supernet-secondary);
+  border-radius: 4px;
+  padding: 0.25rem;
+}
+
+.contract-address[data-address="0x0300000000000000000000000000000000000000"]::before {
+  content: "KV ";
+  font-weight: 600;
+  color: var(--supernet-secondary);
+}
+
+/* Transaction Type Badges */
+.tx-type-kv-set {
+  background-color: var(--supernet-primary);
+  color: white;
+}
+
+.tx-type-kv-get {
+  background-color: var(--supernet-secondary);
+  color: white;
+}
+
+.tx-type-kv-delete {
+  background-color: #ea4335;
+  color: white;
+}
+
+.tx-type-kv-exists {
+  background-color: var(--supernet-accent);
+  color: var(--supernet-dark);
+}
+
+.tx-type-kv-keys {
+  background-color: #9c27b0;
+  color: white;
+}
+
+/* Event Log Styling */
+.event-log-kv {
+  border-left: 4px solid var(--supernet-secondary);
+  background-color: rgba(52, 168, 83, 0.05);
+}
+
+/* Statistics Cards */
+.stats-card {
+  background: linear-gradient(135deg, var(--supernet-primary), var(--supernet-secondary));
+  color: white;
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.stats-card h3 {
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+}
+
+.stats-card p {
+  margin-bottom: 0;
+  opacity: 0.9;
+}
+
+/* Search Bar */
+.search-form .form-control {
+  border: 2px solid var(--supernet-border);
+  border-radius: 25px;
+  padding: 0.75rem 1.5rem;
+}
+
+.search-form .form-control:focus {
+  border-color: var(--supernet-primary);
+  box-shadow: 0 0 0 0.2rem rgba(26, 115, 232, 0.25);
+}
+
+.search-form .btn {
+  border-radius: 25px;
+  padding: 0.75rem 1.5rem;
+}
+
+/* Loading Animations */
+.loading-spinner {
+  border: 3px solid var(--supernet-light);
+  border-top: 3px solid var(--supernet-primary);
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .navbar-brand::after {
+    display: none;
+  }
+  
+  .stats-card {
+    padding: 1rem;
+  }
+}
+
+/* Dark Mode Support */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --supernet-light: #202124;
+    --supernet-dark: #f8f9fa;
+    --supernet-text: #e8eaed;
+    --supernet-text-light: #9aa0a6;
+    --supernet-border: #3c4043;
+  }
+  
+  body {
+    background-color: var(--supernet-light);
+    color: var(--supernet-text);
+  }
+  
+  .card {
+    background-color: #292a2d;
+    border-color: var(--supernet-border);
+  }
+  
+  .table {
+    color: var(--supernet-text);
+  }
+  
+  .table th {
+    background-color: #3c4043;
+    color: var(--supernet-text);
+  }
+}
+
+/* Custom Animations */
+.fade-in {
+  animation: fadeIn 0.5s ease-in;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.slide-in {
+  animation: slideIn 0.3s ease-out;
+}
+
+@keyframes slideIn {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+/* Accessibility Improvements */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Focus Indicators */
+*:focus {
+  outline: 2px solid var(--supernet-primary);
+  outline-offset: 2px;
+}
+
+/* High Contrast Mode */
+@media (prefers-contrast: high) {
+  :root {
+    --supernet-primary: #0066cc;
+    --supernet-secondary: #006600;
+    --supernet-text: #000000;
+    --supernet-border: #000000;
+  }
+}

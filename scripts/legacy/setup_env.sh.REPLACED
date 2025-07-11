@@ -1,0 +1,104 @@
+#!/bin/bash
+
+# SuperNet Environment Setup Script
+# =================================
+# Helps developers quickly set up their local development environment
+
+set -e
+
+echo "🚀 SuperNet Environment Setup"
+echo "============================"
+
+# Check if LocalStack is running
+if curl -s http://localhost:4566/_localstack/health > /dev/null 2>&1; then
+    echo "✅ LocalStack is running"
+else
+    echo "❌ LocalStack is not running"
+    echo "   Starting LocalStack..."
+    docker-compose -f docker-compose.localstack.yml up -d
+    echo "   Waiting for LocalStack to be ready..."
+    sleep 15
+fi
+
+# Check if infrastructure is deployed
+if [ -f "infra/localstack/terraform.tfstate" ]; then
+    echo "✅ Infrastructure appears to be deployed"
+else
+    echo "⚠️  Infrastructure not found"
+    echo "   Deploying infrastructure..."
+    cd infra/localstack
+    terraform init -upgrade
+    terraform apply -auto-approve
+    cd ../..
+fi
+
+# Set up environment file
+if [ "$1" = "--production" ]; then
+    echo "🔧 Setting up production environment..."
+    if [ ! -f ".env.production" ]; then
+        echo "❌ .env.production not found"
+        echo "   Please create .env.production with your production settings"
+        exit 1
+    fi
+    cp .env.production .env
+    echo "✅ Copied .env.production to .env"
+elif [ "$1" = "--staging" ]; then
+    echo "🔧 Setting up staging environment..."
+    if [ ! -f ".env.staging" ]; then
+        echo "❌ .env.staging not found"
+        echo "   Please create .env.staging with your staging settings"
+        exit 1
+    fi
+    cp .env.staging .env
+    echo "✅ Copied .env.staging to .env"
+else
+    echo "🔧 Setting up local development environment..."
+    cp .env.local .env
+    echo "✅ Copied .env.local to .env"
+fi
+
+# Install dependencies if needed
+if [ -f "package.json" ] && [ ! -d "node_modules" ]; then
+    echo "📦 Installing Node.js dependencies..."
+    npm install
+fi
+
+if [ -f "pyproject.toml" ] && [ ! -d ".venv" ]; then
+    echo "🐍 Setting up Python environment..."
+    uv sync
+fi
+
+# Generate genesis files if needed
+if [ ! -d "genesis" ]; then
+    echo "⚗️  Generating genesis files..."
+    python3 scripts/genesis_kv.py -o genesis
+fi
+
+# Validate setup
+echo "🔍 Validating setup..."
+export AWS_DEFAULT_REGION=us-east-1
+if python3 -m pip show requests > /dev/null 2>&1; then
+    python3 scripts/validate_sprint4.py --environment localstack
+else
+    uv run scripts/validate_sprint4.py --environment localstack
+fi
+
+echo ""
+echo "🎉 Setup complete!"
+echo ""
+echo "📋 Quick Start:"
+echo "   • LocalStack UI: http://localhost:4566"
+echo "   • LocalStack Health: http://localhost:4566/_localstack/health"
+echo "   • S3 Genesis: s3://supernet-genesis-local/phase1.json"
+echo "   • RPC Endpoint: http://localhost:9650/ext/bc/C/rpc"
+echo ""
+echo "🛠️  Next Steps:"
+echo "   1. Start your application: npm start (or equivalent)"
+echo "   2. Check .env file for configuration"
+echo "   3. Run tests: npm test"
+echo ""
+echo "💡 Tips:"
+echo "   • Use './scripts/setup_env.sh --production' for production config"
+echo "   • Use './scripts/setup_env.sh --staging' for staging config"
+echo "   • LocalStack persists data in ./localstack-data/"
+echo ""

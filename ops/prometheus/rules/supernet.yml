@@ -1,0 +1,148 @@
+groups:
+  - name: supernet.rules
+    rules:
+      # High-level network health
+      - alert: ValidatorDown
+        expr: up{job=~"avalanchego-.*"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "AvalancheGo validator {{ $labels.instance }} is down"
+          description: "Validator {{ $labels.instance }} has been down for more than 30 seconds"
+
+      - alert: HighErrorRate
+        expr: rate(avalanche_network_errors_total[5m]) > 0.05
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "High error rate detected"
+          description: "Error rate is {{ $value | humanizePercentage }} over the last 5 minutes"
+
+      - alert: LowTPS
+        expr: rate(avalanche_C_txs_accepted[1m]) < 150
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low transaction throughput"
+          description: "TPS is {{ $value }} transactions per second, below threshold of 150"
+
+      # Resource monitoring
+      - alert: HighCPUUsage
+        expr: 100 - (avg by(instance) (irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage on {{ $labels.instance }}"
+          description: "CPU usage is {{ $value | humanizePercentage }} on {{ $labels.instance }}"
+
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage on {{ $labels.instance }}"
+          description: "Memory usage is {{ $value | humanizePercentage }} on {{ $labels.instance }}"
+
+      - alert: DiskSpaceLow
+        expr: (1 - (node_filesystem_avail_bytes{fstype!="tmpfs"} / node_filesystem_size_bytes{fstype!="tmpfs"})) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low disk space on {{ $labels.instance }}"
+          description: "Disk usage is {{ $value | humanizePercentage }} on {{ $labels.instance }}"
+
+      # KV Precompile specific metrics
+      - alert: KVPrecompileHighGasUsage
+        expr: rate(avalanche_C_kv_gas_used_total[5m]) > 1000000
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High KV precompile gas usage"
+          description: "KV precompile gas usage is {{ $value }} gas per second"
+
+      - alert: KVPrecompileErrors
+        expr: rate(avalanche_C_kv_errors_total[5m]) > 0.01
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "KV precompile errors detected"
+          description: "KV precompile error rate is {{ $value | humanizePercentage }}"
+
+      # Network consensus
+      - alert: ConsensusStalled
+        expr: increase(avalanche_C_blks_accepted_count[5m]) == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Consensus appears to be stalled"
+          description: "No blocks have been accepted in the last 5 minutes"
+
+      - alert: HighBlockTime
+        expr: rate(avalanche_C_blks_accepted_count[5m]) < 0.5
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Block production is slow"
+          description: "Block production rate is {{ $value }} blocks per second"
+
+      # Service health
+      - alert: FaucetDown
+        expr: up{job="faucet"} == 0
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Faucet service is down"
+          description: "Faucet service has been unreachable for more than 30 seconds"
+
+      - alert: RedisDown
+        expr: up{job="redis"} == 0
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Redis service is down"
+          description: "Redis service has been unreachable for more than 30 seconds"
+
+      - alert: PostgresDown
+        expr: up{job="postgres"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL service is down"
+          description: "PostgreSQL service has been unreachable for more than 30 seconds"
+
+  - name: supernet.recording
+    rules:
+      # Recording rules for dashboard efficiency
+      - record: supernet:tps:rate5m
+        expr: rate(avalanche_C_txs_accepted[5m])
+
+      - record: supernet:block_time:rate5m
+        expr: rate(avalanche_C_blks_accepted_count[5m])
+
+      - record: supernet:cpu_usage:avg
+        expr: 100 - (avg by(instance) (irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100)
+
+      - record: supernet:memory_usage:percent
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100
+
+      - record: supernet:kv_gas:rate5m
+        expr: rate(avalanche_C_kv_gas_used_total[5m])
+
+      - record: supernet:kv_operations:rate5m
+        expr: rate(avalanche_C_kv_operations_total[5m])
+
+      - record: supernet:network_errors:rate5m
+        expr: rate(avalanche_network_errors_total[5m])

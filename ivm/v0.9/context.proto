@@ -1,0 +1,527 @@
+// SuperNet I-VM (Interchain Virtual Machine) Context Protocol v0.9
+//
+// This protocol buffer definition describes the execution context and state
+// management for the SuperNet I-VM, enabling consistent state tracking and
+// cross-chain context preservation.
+//
+// Context Passport system for maintaining execution state across chains.
+
+syntax = "proto3";
+
+package ivm.v0_9;
+
+option go_package = "github.com/ethanj/supernet-monorepo/ivm/v0_9;ivmv09";
+option java_package = "com.supernet.ivm.v0_9";
+option java_outer_classname = "ContextProto";
+option csharp_namespace = "SuperNet.IVM.V0_9";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/any.proto";
+
+// ExecutionContext represents the complete execution environment
+message ExecutionContext {
+  // Context identifier
+  ContextHeader header = 1;
+
+  // Current execution state
+  ExecutionState state = 2;
+
+  // Chain-specific context information
+  ChainContext chain_context = 3;
+
+  // Cross-chain context for interchain operations
+  CrossChainContext cross_chain_context = 4;
+
+  // Gas and resource tracking
+  ResourceContext resource_context = 5;
+
+  // Security and access control context
+  SecurityContext security_context = 6;
+
+  // Custom context extensions
+  repeated ContextExtension extensions = 7;
+}
+
+// ContextHeader contains basic context identification
+message ContextHeader {
+  // Unique context identifier
+  bytes context_id = 1;
+
+  // Context version for evolution
+  uint32 version = 2;
+
+  // Context creation timestamp
+  google.protobuf.Timestamp created_at = 3;
+
+  // Last update timestamp
+  google.protobuf.Timestamp updated_at = 4;
+
+  // Context type
+  ContextType context_type = 5;
+
+  // Parent context (for nested contexts)
+  bytes parent_context_id = 6;
+
+  // Context expiration (optional)
+  google.protobuf.Timestamp expires_at = 7;
+}
+
+// ExecutionState tracks the current execution status
+message ExecutionState {
+  // Current execution phase
+  ExecutionPhase phase = 1;
+
+  // Execution result status
+  ExecutionStatus status = 2;
+
+  // Current program counter or step
+  uint64 program_counter = 3;
+
+  // Stack depth for call tracking
+  uint32 call_depth = 4;
+
+  // Execution start time
+  google.protobuf.Timestamp started_at = 5;
+
+  // Execution completion time (if finished)
+  google.protobuf.Timestamp completed_at = 6;
+
+  // Error information (if failed)
+  ExecutionError error = 7;
+
+  // Execution result data
+  bytes result_data = 8;
+
+  // Intermediate state checkpoints
+  repeated StateCheckpoint checkpoints = 9;
+}
+
+// ChainContext contains chain-specific execution information
+message ChainContext {
+  // Chain identifier
+  string chain_id = 1;
+
+  // Current block information
+  BlockInfo current_block = 2;
+
+  // Network parameters
+  NetworkParams network_params = 3;
+
+  // Validator set information
+  ValidatorSet validator_set = 4;
+
+  // Chain-specific configuration
+  map<string, string> chain_config = 5;
+
+  // Fork information
+  ForkInfo fork_info = 6;
+}
+
+// CrossChainContext for interchain execution tracking
+message CrossChainContext {
+  // Source chain information
+  ChainReference source_chain = 1;
+
+  // Destination chain information
+  ChainReference destination_chain = 2;
+
+  // Cross-chain message queue
+  repeated CrossChainMessageStatus message_queue = 3;
+
+  // Bridge contract addresses
+  map<string, bytes> bridge_contracts = 4;
+
+  // Cross-chain state synchronization
+  StateSyncInfo state_sync = 5;
+
+  // Relay information
+  RelayInfo relay_info = 6;
+}
+
+// ResourceContext tracks gas and computational resources
+message ResourceContext {
+  // Gas tracking
+  GasInfo gas_info = 1;
+
+  // Memory usage tracking
+  MemoryInfo memory_info = 2;
+
+  // Storage access tracking
+  StorageInfo storage_info = 3;
+
+  // Network bandwidth usage
+  NetworkInfo network_info = 4;
+
+  // Computational complexity metrics
+  ComputationInfo computation_info = 5;
+
+  // Resource limits and quotas
+  ResourceLimits limits = 6;
+}
+
+// SecurityContext for access control and permissions
+message SecurityContext {
+  // Transaction sender information
+  ActorInfo sender = 1;
+
+  // Contract owner information
+  ActorInfo contract_owner = 2;
+
+  // Current execution permissions
+  PermissionSet permissions = 3;
+
+  // Access control list
+  repeated AccessControlEntry access_control = 4;
+
+  // Security policies
+  repeated SecurityPolicy policies = 5;
+
+  // Audit trail
+  repeated AuditEntry audit_trail = 6;
+
+  // Risk assessment
+  RiskAssessment risk_assessment = 7;
+}
+
+// Supporting message types
+
+message StateCheckpoint {
+  // Checkpoint identifier
+  bytes checkpoint_id = 1;
+
+  // Checkpoint timestamp
+  google.protobuf.Timestamp timestamp = 2;
+
+  // State hash at checkpoint
+  bytes state_hash = 3;
+
+  // Checkpoint description
+  string description = 4;
+
+  // Rollback information
+  bytes rollback_data = 5;
+}
+
+message BlockInfo {
+  // Block number
+  uint64 block_number = 1;
+
+  // Block hash
+  bytes block_hash = 2;
+
+  // Block timestamp
+  google.protobuf.Timestamp timestamp = 3;
+
+  // Block proposer
+  bytes proposer = 4;
+
+  // Gas limit for the block
+  uint64 gas_limit = 5;
+
+  // Gas used in the block
+  uint64 gas_used = 6;
+
+  // Base fee per gas (EIP-1559)
+  uint64 base_fee_per_gas = 7;
+}
+
+message NetworkParams {
+  // Network name
+  string network_name = 1;
+
+  // Network version
+  string network_version = 2;
+
+  // Consensus algorithm
+  string consensus_algorithm = 3;
+
+  // Block time in seconds
+  uint32 block_time = 4;
+
+  // Maximum block size
+  uint64 max_block_size = 5;
+
+  // Network fees
+  FeeStructure fee_structure = 6;
+}
+
+message ValidatorSet {
+  // Current epoch
+  uint64 epoch = 1;
+
+  // Validator information
+  repeated ValidatorInfo validators = 2;
+
+  // Total stake
+  uint64 total_stake = 3;
+
+  // Validator set hash
+  bytes validator_set_hash = 4;
+}
+
+message ValidatorInfo {
+  // Validator address
+  bytes address = 1;
+
+  // Validator public key
+  bytes public_key = 2;
+
+  // Validator stake
+  uint64 stake = 3;
+
+  // Validator status
+  ValidatorStatus status = 4;
+}
+
+message ForkInfo {
+  // Current fork name
+  string fork_name = 1;
+
+  // Fork activation block
+  uint64 activation_block = 2;
+
+  // Fork features
+  repeated string features = 3;
+}
+
+message ChainReference {
+  // Chain identifier
+  string chain_id = 1;
+
+  // Chain name
+  string chain_name = 2;
+
+  // Chain type (mainnet, testnet, etc.)
+  string chain_type = 3;
+
+  // RPC endpoints
+  repeated string rpc_endpoints = 4;
+}
+
+message CrossChainMessageStatus {
+  // Message identifier
+  bytes message_id = 1;
+
+  // Source chain
+  string source_chain = 2;
+
+  // Destination chain
+  string destination_chain = 3;
+
+  // Message payload
+  bytes payload = 4;
+
+  // Message status
+  MessageStatus status = 5;
+
+  // Creation timestamp
+  google.protobuf.Timestamp created_at = 6;
+}
+
+message StateSyncInfo {
+  // Last synchronized block
+  uint64 last_sync_block = 1;
+
+  // Synchronization status
+  SyncStatus sync_status = 2;
+
+  // Pending state updates
+  repeated StateUpdate pending_updates = 3;
+}
+
+message StateUpdate {
+  // Update identifier
+  bytes update_id = 1;
+
+  // State key
+  bytes key = 2;
+
+  // State value
+  bytes value = 3;
+
+  // Update type
+  UpdateType update_type = 4;
+}
+
+message RelayInfo {
+  // Relay identifier
+  bytes relay_id = 1;
+
+  // Relay status
+  RelayStatus status = 2;
+
+  // Relay configuration
+  map<string, string> config = 3;
+}
+
+// Resource tracking messages
+message GasInfo {
+  uint64 gas_limit = 1;
+  uint64 gas_used = 2;
+  uint64 gas_price = 3;
+  uint64 gas_remaining = 4;
+}
+
+message MemoryInfo {
+  uint64 memory_limit = 1;
+  uint64 memory_used = 2;
+  uint64 memory_peak = 3;
+}
+
+message StorageInfo {
+  uint64 storage_reads = 1;
+  uint64 storage_writes = 2;
+  uint64 storage_size = 3;
+}
+
+message NetworkInfo {
+  uint64 bytes_sent = 1;
+  uint64 bytes_received = 2;
+  uint32 connection_count = 3;
+}
+
+message ComputationInfo {
+  uint64 instruction_count = 1;
+  uint64 computation_time_ms = 2;
+  uint32 complexity_score = 3;
+}
+
+message ResourceLimits {
+  uint64 max_gas = 1;
+  uint64 max_memory = 2;
+  uint64 max_storage = 3;
+  uint64 max_network = 4;
+  uint64 max_computation_time = 5;
+}
+
+// Security and access control messages
+message ActorInfo {
+  bytes address = 1;
+  string actor_type = 2;
+  repeated string roles = 3;
+  map<string, string> attributes = 4;
+}
+
+message PermissionSet {
+  repeated Permission permissions = 1;
+  google.protobuf.Timestamp valid_until = 2;
+}
+
+message Permission {
+  string resource = 1;
+  string action = 2;
+  repeated string conditions = 3;
+}
+
+message AccessControlEntry {
+  bytes principal = 1;
+  repeated string permissions = 2;
+  google.protobuf.Timestamp granted_at = 3;
+  google.protobuf.Timestamp expires_at = 4;
+}
+
+message SecurityPolicy {
+  string policy_id = 1;
+  string policy_type = 2;
+  bytes policy_data = 3;
+  bool enabled = 4;
+}
+
+message AuditEntry {
+  google.protobuf.Timestamp timestamp = 1;
+  string action = 2;
+  bytes actor = 3;
+  string resource = 4;
+  string result = 5;
+  map<string, string> metadata = 6;
+}
+
+message RiskAssessment {
+  uint32 risk_score = 1;
+  repeated string risk_factors = 2;
+  string risk_level = 3;
+  repeated string mitigations = 4;
+}
+
+message ExecutionError {
+  string error_code = 1;
+  string error_message = 2;
+  bytes error_data = 3;
+  repeated string stack_trace = 4;
+}
+
+message FeeStructure {
+  uint64 base_fee = 1;
+  uint64 priority_fee = 2;
+  map<string, uint64> operation_fees = 3;
+}
+
+message ContextExtension {
+  string extension_id = 1;
+  string extension_version = 2;
+  google.protobuf.Any extension_data = 3;
+}
+
+// Enumerations
+enum ContextType {
+  CONTEXT_TYPE_UNSPECIFIED = 0;
+  CONTEXT_TYPE_TRANSACTION = 1;
+  CONTEXT_TYPE_CONTRACT_CALL = 2;
+  CONTEXT_TYPE_CROSS_CHAIN = 3;
+  CONTEXT_TYPE_GOVERNANCE = 4;
+  CONTEXT_TYPE_SYSTEM = 5;
+}
+
+enum ExecutionPhase {
+  EXECUTION_PHASE_UNSPECIFIED = 0;
+  EXECUTION_PHASE_VALIDATION = 1;
+  EXECUTION_PHASE_EXECUTION = 2;
+  EXECUTION_PHASE_FINALIZATION = 3;
+  EXECUTION_PHASE_CLEANUP = 4;
+}
+
+enum ExecutionStatus {
+  EXECUTION_STATUS_UNSPECIFIED = 0;
+  EXECUTION_STATUS_PENDING = 1;
+  EXECUTION_STATUS_RUNNING = 2;
+  EXECUTION_STATUS_SUCCESS = 3;
+  EXECUTION_STATUS_FAILED = 4;
+  EXECUTION_STATUS_CANCELLED = 5;
+}
+
+enum ValidatorStatus {
+  VALIDATOR_STATUS_UNSPECIFIED = 0;
+  VALIDATOR_STATUS_ACTIVE = 1;
+  VALIDATOR_STATUS_INACTIVE = 2;
+  VALIDATOR_STATUS_JAILED = 3;
+  VALIDATOR_STATUS_UNBONDING = 4;
+}
+
+enum MessageStatus {
+  MESSAGE_STATUS_UNSPECIFIED = 0;
+  MESSAGE_STATUS_PENDING = 1;
+  MESSAGE_STATUS_RELAYED = 2;
+  MESSAGE_STATUS_CONFIRMED = 3;
+  MESSAGE_STATUS_FAILED = 4;
+}
+
+enum SyncStatus {
+  SYNC_STATUS_UNSPECIFIED = 0;
+  SYNC_STATUS_SYNCING = 1;
+  SYNC_STATUS_SYNCED = 2;
+  SYNC_STATUS_ERROR = 3;
+}
+
+enum UpdateType {
+  UPDATE_TYPE_UNSPECIFIED = 0;
+  UPDATE_TYPE_SET = 1;
+  UPDATE_TYPE_DELETE = 2;
+  UPDATE_TYPE_APPEND = 3;
+}
+
+enum RelayStatus {
+  RELAY_STATUS_UNSPECIFIED = 0;
+  RELAY_STATUS_ACTIVE = 1;
+  RELAY_STATUS_INACTIVE = 2;
+  RELAY_STATUS_ERROR = 3;
+}

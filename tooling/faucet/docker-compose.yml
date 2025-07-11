@@ -1,0 +1,133 @@
+# SuperNet Faucet Docker Compose Configuration
+# Provides a complete development and testing environment
+
+services:
+  # Redis service for rate limiting
+  redis:
+    image: redis:7-alpine
+    container_name: supernet-faucet-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    networks:
+      - faucet-network
+
+  # Faucet service
+  faucet:
+    build:
+      context: ../../
+      dockerfile: tooling/faucet/Dockerfile
+      target: production
+    container_name: supernet-faucet
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_DB=0
+      # Override these in .env file
+      - PRIVATE_KEY=${PRIVATE_KEY}
+      - RPC_URL=${RPC_URL:-http://host.docker.internal:9650/ext/bc/C/rpc}
+      - CHAIN_ID=${CHAIN_ID:-99999}
+      - DRIP_AMOUNT=${DRIP_AMOUNT:-1000000000000000000}
+      - GAS_LIMIT=${GAS_LIMIT:-21000}
+      - MAX_PRIORITY_FEE_PER_GAS=${MAX_PRIORITY_FEE_PER_GAS:-25000000000}
+      - RATE_LIMIT_MAX=${RATE_LIMIT_MAX:-1}
+      - RATE_LIMIT_WINDOW_MS=${RATE_LIMIT_WINDOW_MS:-3600000}
+      - CORS_ORIGIN=${CORS_ORIGIN:-*}
+    env_file:
+      - .env
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - faucet-network
+    # Add extra hosts for LocalNet access
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  # Development faucet service (alternative to production)
+  faucet-dev:
+    build:
+      context: ../../
+      dockerfile: tooling/faucet/Dockerfile
+      target: development
+    container_name: supernet-faucet-dev
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_DB=1  # Use different DB for dev
+      - PRIVATE_KEY=${PRIVATE_KEY}
+      - RPC_URL=${RPC_URL:-http://host.docker.internal:9650/ext/bc/C/rpc}
+      - CHAIN_ID=${CHAIN_ID:-99999}
+      - DRIP_AMOUNT=${DRIP_AMOUNT:-1000000000000000000}
+      - RATE_LIMIT_MAX=${RATE_LIMIT_MAX:-5}  # More lenient for dev
+      - RATE_LIMIT_WINDOW_MS=${RATE_LIMIT_WINDOW_MS:-300000}  # 5 minutes for dev
+      - CORS_ORIGIN=*
+    env_file:
+      - .env
+    volumes:
+      # Mount source code for development
+      - ./src:/app/src:ro
+      - ./package.json:/app/package.json:ro
+      - ./tsconfig.json:/app/tsconfig.json:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - faucet-network
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    profiles:
+      - dev
+
+  # Nginx reverse proxy (optional, for production)
+  nginx:
+    image: nginx:alpine
+    container_name: supernet-faucet-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - faucet
+    networks:
+      - faucet-network
+    profiles:
+      - production
+
+volumes:
+  redis_data:
+    driver: local
+
+networks:
+  faucet-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16

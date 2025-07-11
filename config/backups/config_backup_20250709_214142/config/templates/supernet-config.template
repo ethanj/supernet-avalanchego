@@ -1,0 +1,119 @@
+{
+  "version": "1.0.0",
+  "network": {
+    "networkId": ${SUPERNET_NETWORK_ID},
+    "chainId": ${SUPERNET_CHAIN_ID},
+    "validators": ${SUPERNET_VALIDATOR_COUNT},
+    "consensus": {
+      "snowSampleSize": ${SNOW_SAMPLE_SIZE:-2},
+      "snowQuorumSize": ${SNOW_QUORUM_SIZE:-2},
+      "blockTime": ${BLOCK_TIME:-2}
+    },
+    "precompiles": {
+      "kvstore": {
+        "address": "${SUPERNET_KV_ADDRESS}",
+        "enabled": true,
+        "gasConfig": {
+          "setBaseGas": ${KV_SET_BASE_GAS:-20000},
+          "setPerByteGas": ${KV_SET_PER_BYTE_GAS:-68},
+          "getBaseGas": ${KV_GET_BASE_GAS:-800},
+          "getPerByteGas": ${KV_GET_PER_BYTE_GAS:-68},
+          "existsGas": ${KV_EXISTS_GAS:-400},
+          "deleteGas": ${KV_DELETE_GAS:-5000},
+          "keysBaseGas": ${KV_KEYS_BASE_GAS:-2000},
+          "keysPerKeyGas": ${KV_KEYS_PER_KEY_GAS:-400}
+        },
+        "limits": {
+          "maxValueSize": ${KV_MAX_VALUE_SIZE:-32768},
+          "maxAccountSize": ${KV_MAX_ACCOUNT_SIZE:-1048576},
+          "maxKeysReturned": ${KV_MAX_KEYS_RETURNED:-100}
+        }
+      }
+    }
+  },
+  "services": {
+    "faucet": {
+      "enabled": ${FAUCET_ENABLED:-true},
+      "port": ${FAUCET_PORT:-3000},
+      "dripAmount": "${FAUCET_DRIP_AMOUNT:-1000000000000000000}",
+      "rateLimit": {
+        "windowMs": ${FAUCET_RATE_LIMIT_WINDOW:-3600000},
+        "maxRequests": ${FAUCET_RATE_LIMIT_MAX:-10}
+      }
+    },
+    "explorer": {
+      "enabled": ${EXPLORER_ENABLED:-true},
+      "port": ${EXPLORER_PORT:-4000},
+      "branding": {
+        "networkName": "${NETWORK_NAME:-SuperNet LocalNet}",
+        "subnetworkName": "${SUBNETWORK_NAME:-KV Precompile Testnet}",
+        "coinName": "${COIN_NAME:-AVAX}",
+        "logoUrl": "${LOGO_URL:-/images/supernet_logo.svg}"
+      }
+    },
+    "api": {
+      "graphql": {
+        "enabled": ${GRAPHQL_ENABLED:-true},
+        "port": ${GRAPHQL_PORT:-8080},
+        "consoleEnabled": ${GRAPHQL_CONSOLE_ENABLED:-true}
+      },
+      "rest": {
+        "enabled": ${REST_ENABLED:-true},
+        "basePath": "${REST_BASE_PATH:-/api/rest}"
+      }
+    }
+  },
+  "infrastructure": {
+    "provider": "${INFRASTRUCTURE_PROVIDER:-local}",
+    "aws": {
+      "region": "${AWS_REGION:-us-west-2}",
+      "instanceType": "${AWS_INSTANCE_TYPE:-t3.medium}",
+      "storageSize": ${AWS_STORAGE_SIZE:-100},
+      "keyName": "${AWS_KEY_NAME:-supernet-devnet}"
+    },
+    "docker": {
+      "images": {
+        "avalanchego": "${AVALANCHEGO_IMAGE:-avaplatform/avalanchego:latest}",
+        "faucet": "${FAUCET_IMAGE:-ghcr.io/supernet-org/supernet-faucet:latest}",
+        "blockscout": "${BLOCKSCOUT_IMAGE:-blockscout/blockscout:latest}"
+      },
+      "resources": {
+        "memoryLimit": "${DOCKER_MEMORY_LIMIT:-2g}",
+        "cpuLimit": ${DOCKER_CPU_LIMIT:-1.0}
+      }
+    }
+  },
+  "monitoring": {
+    "prometheus": {
+      "enabled": ${PROMETHEUS_ENABLED:-true},
+      "port": ${PROMETHEUS_PORT:-9090},
+      "scrapeInterval": "${PROMETHEUS_SCRAPE_INTERVAL:-15s}"
+    },
+    "grafana": {
+      "enabled": ${GRAFANA_ENABLED:-true},
+      "port": ${GRAFANA_PORT:-3001}
+    },
+    "alerts": {
+      "enabled": ${ALERTS_ENABLED:-true},
+      "thresholds": {
+        "tpsMin": ${TARGET_TPS:-250},
+        "errorRateMax": ${TARGET_ERROR_RATE_PERCENT:-5},
+        "latencyP95Max": ${TARGET_P95_LATENCY_MS:-1000}
+      }
+    }
+  },
+  "security": {
+    "authentication": {
+      "enabled": ${AUTH_ENABLED:-false},
+      "method": "${AUTH_METHOD:-jwt}"
+    },
+    "cors": {
+      "enabled": ${CORS_ENABLED:-true},
+      "origins": ["${CORS_ORIGINS:-*}"]
+    },
+    "rateLimit": {
+      "enabled": ${RATE_LIMIT_ENABLED:-true},
+      "requestsPerMinute": ${RATE_LIMIT_RPM:-100}
+    }
+  }
+}

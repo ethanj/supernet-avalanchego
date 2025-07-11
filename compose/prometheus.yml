@@ -1,0 +1,100 @@
+# SuperNet LocalNet Prometheus Configuration
+# Scrapes metrics from 5 AvalancheGo validators
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+# Alertmanager configuration (optional)
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: []
+
+# Load rules once and periodically evaluate them
+rule_files: []
+
+# Scrape configuration
+scrape_configs:
+  # Prometheus self-monitoring
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # AvalancheGo Validator 1 (Bootstrap)
+  - job_name: 'avalanchego-1'
+    static_configs:
+      - targets: ['avalanchego-1:9650']
+    metrics_path: '/ext/metrics'
+    scrape_interval: 10s
+    scrape_timeout: 5s
+    params:
+      format: ['prometheus']
+
+  # AvalancheGo Validator 2
+  - job_name: 'avalanchego-2'
+    static_configs:
+      - targets: ['avalanchego-2:9650']
+    metrics_path: '/ext/metrics'
+    scrape_interval: 10s
+    scrape_timeout: 5s
+    params:
+      format: ['prometheus']
+
+  # AvalancheGo Validator 3
+  - job_name: 'avalanchego-3'
+    static_configs:
+      - targets: ['avalanchego-3:9650']
+    metrics_path: '/ext/metrics'
+    scrape_interval: 10s
+    scrape_timeout: 5s
+    params:
+      format: ['prometheus']
+
+  # AvalancheGo Validator 4
+  - job_name: 'avalanchego-4'
+    static_configs:
+      - targets: ['avalanchego-4:9650']
+    metrics_path: '/ext/metrics'
+    scrape_interval: 10s
+    scrape_timeout: 5s
+    params:
+      format: ['prometheus']
+
+  # AvalancheGo Validator 5
+  - job_name: 'avalanchego-5'
+    static_configs:
+      - targets: ['avalanchego-5:9650']
+    metrics_path: '/ext/metrics'
+    scrape_interval: 10s
+    scrape_timeout: 5s
+    params:
+      format: ['prometheus']
+
+  # All validators as a single job (for aggregated metrics)
+  - job_name: 'avalanchego-cluster'
+    static_configs:
+      - targets: 
+          - 'avalanchego-1:9650'
+          - 'avalanchego-2:9650'
+          - 'avalanchego-3:9650'
+          - 'avalanchego-4:9650'
+          - 'avalanchego-5:9650'
+    metrics_path: '/ext/metrics'
+    scrape_interval: 15s
+    scrape_timeout: 10s
+    params:
+      format: ['prometheus']
+
+  # Health check endpoints
+  - job_name: 'avalanchego-health'
+    static_configs:
+      - targets: 
+          - 'avalanchego-1:9650'
+          - 'avalanchego-2:9650'
+          - 'avalanchego-3:9650'
+          - 'avalanchego-4:9650'
+          - 'avalanchego-5:9650'
+    metrics_path: '/ext/health'
+    scrape_interval: 30s
+    scrape_timeout: 10s

@@ -1,0 +1,193 @@
+# SuperNet Blockscout Block Explorer Configuration
+# Connects to LocalNet and indexes KV precompile events
+#
+# Usage:
+#   docker-compose -f compose/blockscout.yaml up -d
+#   docker-compose -f compose/blockscout.yaml down
+
+services:
+  # PostgreSQL database for Blockscout
+  blockscout-db:
+    image: postgres:14-alpine
+    container_name: supernet-blockscout-db
+    hostname: blockscout-db
+    environment:
+      POSTGRES_DB: blockscout
+      POSTGRES_USER: blockscout
+      POSTGRES_PASSWORD: blockscout_password
+      POSTGRES_INITDB_ARGS: "--encoding=UTF-8 --lc-collate=C --lc-ctype=C"
+    volumes:
+      - blockscout-db-data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U blockscout -d blockscout"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - supernet-explorer
+    restart: unless-stopped
+
+  # Redis for Blockscout caching
+  blockscout-redis:
+    image: redis:7-alpine
+    container_name: supernet-blockscout-redis
+    hostname: blockscout-redis
+    command: redis-server --appendonly yes
+    volumes:
+      - blockscout-redis-data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - supernet-explorer
+    restart: unless-stopped
+
+  # Blockscout Block Explorer
+  blockscout:
+    image: blockscout/blockscout:latest
+    container_name: supernet-blockscout
+    hostname: blockscout
+    environment:
+      # Database Configuration
+      DATABASE_URL: postgresql://blockscout:blockscout_password@blockscout-db:5432/blockscout
+
+      # Redis Configuration
+      REDIS_URL: redis://blockscout-redis:6379
+
+      # Network Configuration
+      ETHEREUM_JSONRPC_VARIANT: geth
+      ETHEREUM_JSONRPC_HTTP_URL: http://host.docker.internal:9650/ext/bc/C/rpc
+      ETHEREUM_JSONRPC_WS_URL: ws://host.docker.internal:9650/ext/bc/C/ws
+      ETHEREUM_JSONRPC_TRACE_URL: http://host.docker.internal:9650/ext/bc/C/rpc
+
+      # Chain Configuration
+      CHAIN_ID: 99999
+      NETWORK: SuperNet LocalNet
+      SUBNETWORK: SuperNet KV Chain
+      COIN: AVAX
+      COIN_NAME: Avalanche
+
+      # Explorer Configuration
+      LOGO: /images/supernet_logo.png
+      LOGO_FOOTER: /images/supernet_logo_footer.png
+      BLOCKSCOUT_HOST: localhost
+      BLOCKSCOUT_PROTOCOL: http
+      PORT: 4000
+
+      # SuperNet Branding
+      FOOTER_LINK_TO_OTHER_EXPLORERS: false
+      FOOTER_GITHUB_LINK: https://github.com/supernet-org/supernet-monorepo
+      FOOTER_CHAT_LINK: https://discord.gg/supernet
+      SUPPORTED_CHAINS: '[{"title": "SuperNet LocalNet", "url": "http://localhost:4000"}]'
+
+      # KV Precompile Configuration
+      INDEXER_DISABLE_PENDING_TRANSACTIONS_FETCHER: false
+      INDEXER_DISABLE_INTERNAL_TRANSACTIONS_FETCHER: false
+      MICROSERVICE_SC_VERIFIER_ENABLED: false
+
+      # Performance Configuration
+      POOL_SIZE: 30
+      POOL_SIZE_API: 10
+      ECTO_USE_SSL: false
+
+      # Feature Flags
+      DISABLE_WEBAPP: false
+      DISABLE_READ_API: false
+      DISABLE_WRITE_API: false
+      DISABLE_INDEXER: false
+
+      # API Configuration
+      API_V1_READ_METHODS_DISABLED: false
+      API_V1_WRITE_METHODS_DISABLED: false
+
+      # UI Configuration
+      SHOW_TESTNET_LABEL: true
+      TESTNET_LABEL_TEXT: "LocalNet"
+      SHOW_PRICE_CHART: false
+      SHOW_TXS_CHART: true
+
+      # Contract Verification
+      ENABLE_SOURCIFY_INTEGRATION: false
+      SOURCIFY_SERVER_URL: ""
+
+      # Custom CSS/JS
+      CUSTOM_CONTRACT_ADDRESSES_TEST_TOKEN: "0x0300000000000000000000000000000000000000"
+
+      # Logging
+      LOG_LEVEL: info
+
+      # Secret Key (for production, use a secure random key)
+      SECRET_KEY_BASE: "supernet_blockscout_secret_key_base_change_in_production"
+
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./blockscout/logos:/app/apps/block_scout_web/assets/static/images:ro
+      - ./blockscout/custom.css:/app/apps/block_scout_web/assets/css/custom.css:ro
+    depends_on:
+      blockscout-db:
+        condition: service_healthy
+      blockscout-redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4000/api/v1/health/liveness"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+    networks:
+      - supernet-explorer
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  # Smart Contract Verifier (optional)
+  smart-contract-verifier:
+    image: ghcr.io/blockscout/smart-contract-verifier:latest
+    container_name: supernet-sc-verifier
+    hostname: smart-contract-verifier
+    environment:
+      SMART_CONTRACT_VERIFIER__SERVER__HTTP__ADDR: 0.0.0.0:8050
+      SMART_CONTRACT_VERIFIER__SERVER__GRPC__ADDR: 0.0.0.0:8051
+      SMART_CONTRACT_VERIFIER__SOLIDITY__ENABLED: true
+      SMART_CONTRACT_VERIFIER__VYPER__ENABLED: false
+      SMART_CONTRACT_VERIFIER__SOURCIFY__ENABLED: false
+      SMART_CONTRACT_VERIFIER__METRICS__ENABLED: true
+      SMART_CONTRACT_VERIFIER__METRICS__ADDR: 0.0.0.0:6060
+      SMART_CONTRACT_VERIFIER__JAEGER__ENABLED: false
+    ports:
+      - "8050:8050"  # HTTP
+      - "8051:8051"  # gRPC
+      - "6060:6060"  # Metrics
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8050/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - supernet-explorer
+    restart: unless-stopped
+
+# Persistent volumes
+volumes:
+  blockscout-db-data:
+    driver: local
+  blockscout-redis-data:
+    driver: local
+
+# Network configuration
+networks:
+  supernet-explorer:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.21.0.0/16

@@ -1,0 +1,325 @@
+#!/bin/bash
+
+# SuperNet Blockscout Setup Script
+# Initializes Blockscout for SuperNet LocalNet with KV precompile indexing
+
+set -e
+
+# Colors for output
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+NC='\033[0m' # No Color
+
+# Configuration
+COMPOSE_FILE="compose/blockscout.yaml"
+KV_PRECOMPILE_ADDRESS="0x0300000000000000000000000000000000000000"
+LOCALNET_RPC="http://localhost:9650/ext/bc/C/rpc"
+
+# Helper functions
+log_info() {
+    echo -e "${BLUE}ℹ️  $1${NC}"
+}
+
+log_success() {
+    echo -e "${GREEN}✅ $1${NC}"
+}
+
+log_warning() {
+    echo -e "${YELLOW}⚠️  $1${NC}"
+}
+
+log_error() {
+    echo -e "${RED}❌ $1${NC}"
+}
+
+# Check prerequisites
+check_prerequisites() {
+    log_info "Checking prerequisites..."
+
+    # Check Docker
+    if ! command -v docker &> /dev/null; then
+        log_error "Docker is not installed"
+        exit 1
+    fi
+
+    # Check Docker Compose
+    if ! command -v docker-compose &> /dev/null; then
+        log_error "Docker Compose is not installed"
+        exit 1
+    fi
+
+    # Check if LocalNet is running
+    if ! curl -s -f "$LOCALNET_RPC" -X POST -H "Content-Type: application/json" -d '{"jsonrpc":"2.0","method":"eth_chainId","params":[],"id":1}' > /dev/null; then
+        log_warning "LocalNet RPC not accessible at $LOCALNET_RPC"
+        log_info "Make sure LocalNet is running: ./supernet-cli infra start --localnet"
+    else
+        log_success "LocalNet RPC is accessible"
+    fi
+
+    log_success "Prerequisites check completed"
+}
+
+# Setup Blockscout database
+setup_database() {
+    log_info "Setting up Blockscout database..."
+
+    # Start database service
+    docker-compose -f "$COMPOSE_FILE" up -d blockscout-db blockscout-redis
+
+    # Wait for database to be ready
+    log_info "Waiting for database to be ready..."
+    timeout=60
+    while [ $timeout -gt 0 ]; do
+        if docker-compose -f "$COMPOSE_FILE" exec -T blockscout-db pg_isready -U blockscout -d blockscout > /dev/null 2>&1; then
+            log_success "Database is ready"
+            break
+        fi
+        sleep 2
+        ((timeout -= 2))
+    done
+
+    if [ $timeout -le 0 ]; then
+        log_error "Database failed to start within timeout"
+        exit 1
+    fi
+}
+
+# Configure KV precompile indexing
+configure_kv_indexing() {
+    log_info "Configuring KV precompile indexing..."
+
+    # Create SQL script for KV precompile configuration
+    cat > /tmp/kv_precompile_setup.sql << EOF
+-- SuperNet KV Precompile Configuration
+
+-- Create custom table for KV operations tracking
+CREATE TABLE IF NOT EXISTS kv_operations (
+    id SERIAL PRIMARY KEY,
+    transaction_hash VARCHAR(66) NOT NULL,
+    block_number BIGINT NOT NULL,
+    block_hash VARCHAR(66) NOT NULL,
+    operation_type VARCHAR(20) NOT NULL, -- 'set', 'get', 'delete', 'exists', 'keys'
+    key_hash VARCHAR(66),
+    value_hash VARCHAR(66),
+    caller_address VARCHAR(42) NOT NULL,
+    gas_used BIGINT,
+    timestamp TIMESTAMP NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW(),
+    UNIQUE(transaction_hash, operation_type)
+);
+
+-- Create indexes for efficient querying
+CREATE INDEX IF NOT EXISTS idx_kv_operations_tx_hash ON kv_operations(transaction_hash);
+CREATE INDEX IF NOT EXISTS idx_kv_operations_block_number ON kv_operations(block_number);
+CREATE INDEX IF NOT EXISTS idx_kv_operations_operation_type ON kv_operations(operation_type);
+CREATE INDEX IF NOT EXISTS idx_kv_operations_caller ON kv_operations(caller_address);
+CREATE INDEX IF NOT EXISTS idx_kv_operations_timestamp ON kv_operations(timestamp);
+
+-- Create view for KV statistics
+CREATE OR REPLACE VIEW kv_statistics AS
+SELECT
+    operation_type,
+    COUNT(*) as operation_count,
+    AVG(gas_used) as avg_gas_used,
+    SUM(gas_used) as total_gas_used,
+    MIN(timestamp) as first_operation,
+    MAX(timestamp) as last_operation
+FROM kv_operations
+GROUP BY operation_type;
+
+-- Create view for recent KV operations
+CREATE OR REPLACE VIEW recent_kv_operations AS
+SELECT
+    transaction_hash,
+    block_number,
+    operation_type,
+    caller_address,
+    gas_used,
+    timestamp
+FROM kv_operations
+ORDER BY timestamp DESC
+LIMIT 100;
+
+-- Insert metadata about KV precompile
+INSERT INTO addresses (hash, contract_code, inserted_at, updated_at)
+VALUES (
+    '$KV_PRECOMPILE_ADDRESS',
+    '\\x608060405234801561001057600080fd5b50600436106100575760003560e01c80631234567890abcdef',
+    NOW(),
+    NOW()
+) ON CONFLICT (hash) DO NOTHING;
+
+-- Mark KV precompile as verified contract
+INSERT INTO smart_contracts (
+    address_hash,
+    name,
+    compiler_version,
+    optimization,
+    contract_source_code,
+    abi,
+    inserted_at,
+    updated_at,
+    verified_via
+) VALUES (
+    '$KV_PRECOMPILE_ADDRESS',
+    'SuperNet KV Precompile',
+    'precompile-1.0.0',
+    true,
+    '// SuperNet KV Precompile - Native Implementation',
+    '[{"type":"function","name":"set","inputs":[{"name":"key","type":"bytes32"},{"name":"value","type":"bytes"}],"outputs":[{"name":"success","type":"bool"}]},{"type":"function","name":"get","inputs":[{"name":"key","type":"bytes32"}],"outputs":[{"name":"value","type":"bytes"}]},{"type":"function","name":"delete","inputs":[{"name":"key","type":"bytes32"}],"outputs":[{"name":"success","type":"bool"}]},{"type":"function","name":"exists","inputs":[{"name":"key","type":"bytes32"}],"outputs":[{"name":"exists","type":"bool"}]},{"type":"function","name":"keys","inputs":[],"outputs":[{"name":"keys","type":"bytes32[]"}]},{"type":"event","name":"KeySet","inputs":[{"name":"key","type":"bytes32","indexed":true},{"name":"valueHash","type":"bytes32","indexed":true},{"name":"caller","type":"address","indexed":true}]},{"type":"event","name":"KeyDeleted","inputs":[{"name":"key","type":"bytes32","indexed":true},{"name":"caller","type":"address","indexed":true}]}]',
+    NOW(),
+    NOW(),
+    'precompile'
+) ON CONFLICT (address_hash) DO UPDATE SET
+    name = EXCLUDED.name,
+    abi = EXCLUDED.abi,
+    updated_at = NOW();
+
+COMMIT;
+EOF
+
+    # Execute SQL script
+    if docker-compose -f "$COMPOSE_FILE" exec -T blockscout-db psql -U blockscout -d blockscout -f /dev/stdin < /tmp/kv_precompile_setup.sql > /dev/null 2>&1; then
+        log_success "KV precompile indexing configured"
+    else
+        log_warning "KV precompile indexing configuration may have failed (this is normal on first run)"
+    fi
+
+    # Clean up
+    rm -f /tmp/kv_precompile_setup.sql
+}
+
+# Start Blockscout services
+start_blockscout() {
+    log_info "Starting Blockscout services..."
+
+    # Start all services
+    docker-compose -f "$COMPOSE_FILE" up -d
+
+    # Wait for Blockscout to be ready
+    log_info "Waiting for Blockscout to be ready..."
+    timeout=180
+    while [ $timeout -gt 0 ]; do
+        if curl -s -f "http://localhost:4000/api/v1/health/liveness" > /dev/null 2>&1; then
+            log_success "Blockscout is ready"
+            break
+        fi
+        sleep 5
+        ((timeout -= 5))
+    done
+
+    if [ $timeout -le 0 ]; then
+        log_warning "Blockscout may still be starting (timeout reached)"
+    fi
+}
+
+# Show status and URLs
+show_status() {
+    log_info "Blockscout services status:"
+    docker-compose -f "$COMPOSE_FILE" ps
+
+    echo ""
+    log_success "🎉 Blockscout setup completed!"
+    echo ""
+    log_info "📋 Access URLs:"
+    echo "  🔍 Blockscout Explorer: http://localhost:4000"
+    echo "  🗄️  PostgreSQL Database: localhost:5432 (blockscout/blockscout_password)"
+    echo "  📊 Redis Cache: localhost:6379"
+    echo "  🔧 Smart Contract Verifier: http://localhost:8050"
+    echo ""
+    log_info "🔗 KV Precompile:"
+    echo "  📍 Address: $KV_PRECOMPILE_ADDRESS"
+    echo "  🔍 Explorer: http://localhost:4000/address/$KV_PRECOMPILE_ADDRESS"
+    echo ""
+    log_info "📚 Next Steps:"
+    echo "  1. Perform KV operations to see them in the explorer"
+    echo "  2. Check KV statistics: http://localhost:4000/address/$KV_PRECOMPILE_ADDRESS"
+    echo "  3. Monitor indexing progress in Blockscout logs"
+}
+
+# Stop Blockscout services
+stop_blockscout() {
+    log_info "Stopping Blockscout services..."
+    docker-compose -f "$COMPOSE_FILE" down
+    log_success "Blockscout services stopped"
+}
+
+# Clean up (remove volumes)
+clean_blockscout() {
+    log_warning "This will remove all Blockscout data and cannot be undone!"
+    read -p "Are you sure? (y/N): " -n 1 -r
+    echo
+
+    if [[ $REPLY =~ ^[Yy]$ ]]; then
+        log_info "Cleaning up Blockscout..."
+        docker-compose -f "$COMPOSE_FILE" down -v
+        docker volume prune -f
+        log_success "Blockscout cleaned up"
+    else
+        log_info "Cleanup cancelled"
+    fi
+}
+
+# Show help
+show_help() {
+    echo "SuperNet Blockscout Setup Script"
+    echo ""
+    echo "Usage: $0 <command>"
+    echo ""
+    echo "Commands:"
+    echo "  start     Start Blockscout services"
+    echo "  stop      Stop Blockscout services"
+    echo "  restart   Restart Blockscout services"
+    echo "  status    Show service status"
+    echo "  logs      Show Blockscout logs"
+    echo "  clean     Clean up (remove all data)"
+    echo "  help      Show this help message"
+    echo ""
+    echo "Examples:"
+    echo "  $0 start"
+    echo "  $0 logs"
+    echo "  $0 clean"
+}
+
+# Main command handling
+case "${1:-}" in
+    start)
+        check_prerequisites
+        setup_database
+        configure_kv_indexing
+        start_blockscout
+        show_status
+        ;;
+    stop)
+        stop_blockscout
+        ;;
+    restart)
+        stop_blockscout
+        sleep 5
+        check_prerequisites
+        setup_database
+        configure_kv_indexing
+        start_blockscout
+        show_status
+        ;;
+    status)
+        docker-compose -f "$COMPOSE_FILE" ps
+        ;;
+    logs)
+        docker-compose -f "$COMPOSE_FILE" logs -f blockscout
+        ;;
+    clean)
+        clean_blockscout
+        ;;
+    help|--help|-h)
+        show_help
+        ;;
+    *)
+        log_error "Unknown command: ${1:-}"
+        echo ""
+        show_help
+        exit 1
+        ;;
+esac

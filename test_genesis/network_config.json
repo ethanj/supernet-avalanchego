@@ -1,0 +1,17 @@
+{
+  "network_id": 99999,
+  "chain_id": 99999,
+  "start_time": 1752009158,
+  "validator_count": 5,
+  "kv_precompile_address": "0x0300000000000000000000000000000000000000",
+  "kv_gas_schedule": {
+    "set": 20000,
+    "get": 5000,
+    "delete": 15000,
+    "exists": 3000,
+    "keys": 10000
+  },
+  "validator_stake": 2000,
+  "validator_balance": 10000,
+  "staking_duration": 31536000
+}

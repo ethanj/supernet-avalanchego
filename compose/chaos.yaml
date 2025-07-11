@@ -1,0 +1,227 @@
+# SuperNet Chaos Testing Configuration
+# Simulates ChaosMesh experiments using Docker containers
+#
+# Usage:
+#   docker-compose -f compose/chaos.yaml up -d
+#   docker-compose -f compose/chaos.yaml down
+
+services:
+  # Chaos Controller - Simulates ChaosMesh functionality
+  chaos-controller:
+    image: alpine:latest
+    container_name: supernet-chaos-controller
+    hostname: chaos-controller
+    command:
+      - sh
+      - -c
+      - |
+        apk add --no-cache curl jq bash
+        echo 'Starting SuperNet Chaos Controller...'
+
+        # Function to inject network latency
+        inject_latency() {
+          echo '🌐 Injecting 250ms network latency between validators...'
+          # Simulate latency using tc (traffic control) if available
+          for i in 1 2 3 4 5; do
+            docker exec supernet-validator-$$i sh -c 'tc qdisc add dev eth0 root netem delay 250ms 10ms || echo "tc not available, simulating latency"' 2>/dev/null || true
+          done
+          sleep 120  # 2 minutes
+          echo '🌐 Removing network latency...'
+          for i in 1 2 3 4 5; do
+            docker exec supernet-validator-$$i sh -c 'tc qdisc del dev eth0 root || echo "tc cleanup completed"' 2>/dev/null || true
+          done
+        }
+
+        # Function to kill random validator
+        kill_validator() {
+          validator_num=$$((RANDOM % 5 + 1))
+          echo "💀 Killing validator-$$validator_num..."
+          docker kill supernet-validator-$$validator_num 2>/dev/null || echo "Validator $$validator_num not running"
+          sleep 30
+          echo "🔄 Restarting validator-$$validator_num..."
+          docker start supernet-validator-$$validator_num 2>/dev/null || echo "Failed to restart validator $$validator_num"
+        }
+
+        # Function to check TPS and alert
+        check_tps() {
+          echo '📊 Checking TPS...'
+          # Query Prometheus for TPS metrics
+          tps=$$(curl -s 'http://prometheus:9090/api/v1/query?query=rate(precompile_kvstore_total_operations[1m])*60' | jq -r '.data.result[0].value[1] // "0"' 2>/dev/null || echo "0")
+          tps_int=$$(echo "$$tps" | cut -d. -f1)
+
+          if [ "$$tps_int" -lt 150 ]; then
+            echo "🚨 ALERT: TPS ($$tps) is below 150 threshold!"
+            # Send alert to webhook (simulated)
+            curl -X POST http://alertmanager:9093/api/v1/alerts -H 'Content-Type: application/json' -d '[{
+              "labels": {
+                "alertname": "LowTPS",
+                "severity": "critical",
+                "service": "supernet-kv"
+              },
+              "annotations": {
+                "summary": "SuperNet TPS below threshold",
+                "description": "Current TPS ('"$$tps"') is below 150 for more than 30 seconds"
+              }
+            }]' 2>/dev/null || echo "Alert sent (simulated)"
+          else
+            echo "✅ TPS ($$tps) is healthy"
+          fi
+        }
+
+        # Main chaos loop
+        while true; do
+          echo "⏰ $$(date): Starting chaos cycle..."
+
+          # Every 30 minutes: inject latency
+          if [ $$((RANDOM % 2)) -eq 0 ]; then
+            inject_latency &
+          fi
+
+          # Every hour: kill a validator
+          if [ $$((RANDOM % 4)) -eq 0 ]; then
+            kill_validator &
+          fi
+
+          # Every 30 seconds: check TPS
+          check_tps
+
+          sleep 30
+        done
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - supernet-localnet
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+    labels:
+      - "app=supernet-chaos"
+
+  # Prometheus for metrics collection
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: supernet-prometheus-chaos
+    hostname: prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+      - '--web.enable-admin-api'
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-chaos-data:/prometheus
+    networks:
+      - supernet-localnet
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:9090/-/healthy"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # Alertmanager for alert handling
+  alertmanager:
+    image: prom/alertmanager:latest
+    container_name: supernet-alertmanager
+    hostname: alertmanager
+    command:
+      - '--config.file=/etc/alertmanager/alertmanager.yml'
+      - '--storage.path=/alertmanager'
+      - '--web.external-url=http://localhost:9093'
+      - '--web.route-prefix=/'
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager-data:/alertmanager
+    networks:
+      - supernet-localnet
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:9093/-/healthy"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # Grafana for visualization
+  grafana-chaos:
+    image: grafana/grafana:latest
+    container_name: supernet-grafana-chaos
+    hostname: grafana-chaos
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=supernet
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_INSTALL_PLUGINS=grafana-piechart-panel
+    ports:
+      - "3001:3000"
+    volumes:
+      - grafana-chaos-data:/var/lib/grafana
+      - ./grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./grafana/datasources:/etc/grafana/provisioning/datasources:ro
+    networks:
+      - supernet-localnet
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+
+  # Chaos Metrics Exporter
+  chaos-metrics:
+    image: alpine:latest
+    container_name: supernet-chaos-metrics
+    hostname: chaos-metrics
+    command:
+      - sh
+      - -c
+      - |
+        apk add --no-cache curl
+        echo 'Starting Chaos Metrics Exporter on port 8080...'
+
+        # Simple HTTP server for chaos metrics
+        while true; do
+          {
+            echo 'HTTP/1.1 200 OK'
+            echo 'Content-Type: text/plain'
+            echo ''
+            echo '# HELP chaos_experiments_total Total number of chaos experiments executed'
+            echo '# TYPE chaos_experiments_total counter'
+            echo 'chaos_experiments_total{type="network_latency"} '$$(cat /tmp/latency_count 2>/dev/null || echo 0)
+            echo 'chaos_experiments_total{type="pod_kill"} '$$(cat /tmp/kill_count 2>/dev/null || echo 0)
+            echo 'chaos_experiments_total{type="tps_check"} '$$(cat /tmp/tps_count 2>/dev/null || echo 0)
+            echo ''
+            echo '# HELP chaos_tps_current Current TPS measurement'
+            echo '# TYPE chaos_tps_current gauge'
+            echo 'chaos_tps_current '$$(cat /tmp/current_tps 2>/dev/null || echo 0)
+            echo ''
+            echo '# HELP chaos_alerts_total Total number of alerts triggered'
+            echo '# TYPE chaos_alerts_total counter'
+            echo 'chaos_alerts_total{type="low_tps"} '$$(cat /tmp/alert_count 2>/dev/null || echo 0)
+          } | nc -l -p 8080 -q 1
+        done
+    ports:
+      - "8080:8080"
+    networks:
+      - supernet-localnet
+    restart: unless-stopped
+    labels:
+      - "app=supernet-chaos"
+
+# Persistent volumes
+volumes:
+  prometheus-chaos-data:
+    driver: local
+  alertmanager-data:
+    driver: local
+  grafana-chaos-data:
+    driver: local
+
+# Network configuration
+networks:
+  supernet-localnet:
+    external: true

@@ -1,0 +1,490 @@
+
+
+# SuperNet Tooling Stack - Phase 2 Handoff
+# Complete development environment with all T2 deliverables
+#
+# Usage:
+#   cp .env.sample .env
+#   docker-compose -f docker-compose.tooling.yaml up -d
+#
+# Services:
+#   - LocalNet (5 validators)
+#   - Faucet service
+#   - Blockscout explorer
+#   - Hasura GraphQL gateway
+#   - Monitoring stack
+
+services:
+  # LocalNet - 5 Validator Network
+  avalanchego-1:
+    image: avaplatform/avalanchego:${AVALANCHEGO_VERSION:-v1.10.17}
+    container_name: supernet-validator-1
+    hostname: avalanchego-1
+    ports:
+      - "${VALIDATOR_1_PORT:-9650}:9650"
+      - "${VALIDATOR_1_STAKING_PORT:-9651}:9651"
+    volumes:
+      - ./genesis:/genesis:ro
+      - avalanchego-1-data:/root/.avalanchego
+    environment:
+      - AVALANCHEGO_NETWORK_ID=${NETWORK_ID:-99999}
+      - AVALANCHEGO_HTTP_HOST=0.0.0.0
+      - AVALANCHEGO_HTTP_PORT=9650
+      - AVALANCHEGO_STAKING_PORT=9651
+      - AVALANCHEGO_LOG_LEVEL=${LOG_LEVEL:-info}
+      - AVALANCHEGO_GENESIS_FILE=/genesis/genesis.json
+    command: [
+      "/avalanchego/build/avalanchego",
+      "--network-id=${NETWORK_ID:-99999}",
+      "--http-host=0.0.0.0",
+      "--http-port=9650",
+      "--staking-port=9651",
+      "--genesis=/genesis/genesis.json",
+      "--bootstrap-ips=",
+      "--staking-enabled=true",
+      "--snow-sample-size=2",
+      "--snow-quorum-size=2",
+      "--log-level=${LOG_LEVEL:-info}",
+      "--http-prometheus-enabled=true"
+    ]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9650/ext/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - supernet-localnet
+    restart: unless-stopped
+
+  avalanchego-2:
+    image: avaplatform/avalanchego:${AVALANCHEGO_VERSION:-v1.10.17}
+    container_name: supernet-validator-2
+    hostname: avalanchego-2
+    ports:
+      - "${VALIDATOR_2_PORT:-9652}:9650"
+      - "${VALIDATOR_2_STAKING_PORT:-9653}:9651"
+    volumes:
+      - ./genesis:/genesis:ro
+      - avalanchego-2-data:/root/.avalanchego
+    environment:
+      - AVALANCHEGO_NETWORK_ID=${NETWORK_ID:-99999}
+      - AVALANCHEGO_HTTP_HOST=0.0.0.0
+      - AVALANCHEGO_HTTP_PORT=9650
+      - AVALANCHEGO_STAKING_PORT=9651
+      - AVALANCHEGO_LOG_LEVEL=${LOG_LEVEL:-info}
+      - AVALANCHEGO_GENESIS_FILE=/genesis/genesis.json
+    command: [
+      "/avalanchego/build/avalanchego",
+      "--network-id=${NETWORK_ID:-99999}",
+      "--http-host=0.0.0.0",
+      "--http-port=9650",
+      "--staking-port=9651",
+      "--genesis=/genesis/genesis.json",
+      "--bootstrap-ips=avalanchego-1:9651",
+      "--staking-enabled=true",
+      "--snow-sample-size=2",
+      "--snow-quorum-size=2",
+      "--log-level=${LOG_LEVEL:-info}",
+      "--http-prometheus-enabled=true"
+    ]
+    depends_on:
+      avalanchego-1:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9650/ext/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - supernet-localnet
+    restart: unless-stopped
+
+  avalanchego-3:
+    image: avaplatform/avalanchego:${AVALANCHEGO_VERSION:-v1.10.17}
+    container_name: supernet-validator-3
+    hostname: avalanchego-3
+    ports:
+      - "${VALIDATOR_3_PORT:-9654}:9650"
+      - "${VALIDATOR_3_STAKING_PORT:-9655}:9651"
+    volumes:
+      - ./genesis:/genesis:ro
+      - avalanchego-3-data:/root/.avalanchego
+    environment:
+      - AVALANCHEGO_NETWORK_ID=${NETWORK_ID:-99999}
+      - AVALANCHEGO_HTTP_HOST=0.0.0.0
+      - AVALANCHEGO_HTTP_PORT=9650
+      - AVALANCHEGO_STAKING_PORT=9651
+      - AVALANCHEGO_LOG_LEVEL=${LOG_LEVEL:-info}
+      - AVALANCHEGO_GENESIS_FILE=/genesis/genesis.json
+    command: [
+      "/avalanchego/build/avalanchego",
+      "--network-id=${NETWORK_ID:-99999}",
+      "--http-host=0.0.0.0",
+      "--http-port=9650",
+      "--staking-port=9651",
+      "--genesis=/genesis/genesis.json",
+      "--bootstrap-ips=avalanchego-1:9651,avalanchego-2:9651",
+      "--staking-enabled=true",
+      "--snow-sample-size=2",
+      "--snow-quorum-size=2",
+      "--log-level=${LOG_LEVEL:-info}",
+      "--http-prometheus-enabled=true"
+    ]
+    depends_on:
+      avalanchego-1:
+        condition: service_healthy
+      avalanchego-2:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9650/ext/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - supernet-localnet
+    restart: unless-stopped
+
+  avalanchego-4:
+    image: avaplatform/avalanchego:${AVALANCHEGO_VERSION:-v1.10.17}
+    container_name: supernet-validator-4
+    hostname: avalanchego-4
+    ports:
+      - "${VALIDATOR_4_PORT:-9656}:9650"
+      - "${VALIDATOR_4_STAKING_PORT:-9657}:9651"
+    volumes:
+      - ./genesis:/genesis:ro
+      - avalanchego-4-data:/root/.avalanchego
+    environment:
+      - AVALANCHEGO_NETWORK_ID=${NETWORK_ID:-99999}
+      - AVALANCHEGO_HTTP_HOST=0.0.0.0
+      - AVALANCHEGO_HTTP_PORT=9650
+      - AVALANCHEGO_STAKING_PORT=9651
+      - AVALANCHEGO_LOG_LEVEL=${LOG_LEVEL:-info}
+      - AVALANCHEGO_GENESIS_FILE=/genesis/genesis.json
+    command: [
+      "/avalanchego/build/avalanchego",
+      "--network-id=${NETWORK_ID:-99999}",
+      "--http-host=0.0.0.0",
+      "--http-port=9650",
+      "--staking-port=9651",
+      "--genesis=/genesis/genesis.json",
+      "--bootstrap-ips=avalanchego-1:9651,avalanchego-2:9651,avalanchego-3:9651",
+      "--staking-enabled=true",
+      "--snow-sample-size=2",
+      "--snow-quorum-size=2",
+      "--log-level=${LOG_LEVEL:-info}",
+      "--http-prometheus-enabled=true"
+    ]
+    depends_on:
+      avalanchego-1:
+        condition: service_healthy
+      avalanchego-2:
+        condition: service_healthy
+      avalanchego-3:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9650/ext/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - supernet-localnet
+    restart: unless-stopped
+
+  avalanchego-5:
+    image: avaplatform/avalanchego:${AVALANCHEGO_VERSION:-v1.10.17}
+    container_name: supernet-validator-5
+    hostname: avalanchego-5
+    ports:
+      - "${VALIDATOR_5_PORT:-9658}:9650"
+      - "${VALIDATOR_5_STAKING_PORT:-9659}:9651"
+    volumes:
+      - ./genesis:/genesis:ro
+      - avalanchego-5-data:/root/.avalanchego
+    environment:
+      - AVALANCHEGO_NETWORK_ID=${NETWORK_ID:-99999}
+      - AVALANCHEGO_HTTP_HOST=0.0.0.0
+      - AVALANCHEGO_HTTP_PORT=9650
+      - AVALANCHEGO_STAKING_PORT=9651
+      - AVALANCHEGO_LOG_LEVEL=${LOG_LEVEL:-info}
+      - AVALANCHEGO_GENESIS_FILE=/genesis/genesis.json
+    command: [
+      "/avalanchego/build/avalanchego",
+      "--network-id=${NETWORK_ID:-99999}",
+      "--http-host=0.0.0.0",
+      "--http-port=9650",
+      "--staking-port=9651",
+      "--genesis=/genesis/genesis.json",
+      "--bootstrap-ips=avalanchego-1:9651,avalanchego-2:9651,avalanchego-3:9651,avalanchego-4:9651",
+      "--staking-enabled=true",
+      "--snow-sample-size=2",
+      "--snow-quorum-size=2",
+      "--log-level=${LOG_LEVEL:-info}",
+      "--http-prometheus-enabled=true"
+    ]
+    depends_on:
+      avalanchego-1:
+        condition: service_healthy
+      avalanchego-2:
+        condition: service_healthy
+      avalanchego-3:
+        condition: service_healthy
+      avalanchego-4:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9650/ext/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - supernet-localnet
+    restart: unless-stopped
+
+  # Faucet Service
+  faucet:
+    image: ${FAUCET_IMAGE:-ghcr.io/supernet-org/supernet-faucet:latest}
+    container_name: supernet-faucet
+    hostname: faucet
+    ports:
+      - "${FAUCET_PORT:-3000}:3000"
+    environment:
+      - NODE_ENV=${NODE_ENV:-development}
+      - PORT=3000
+      - RPC_URL=${RPC_URL:-http://avalanchego-1:9650/ext/bc/C/rpc}
+      - CHAIN_ID=${NETWORK_ID:-99999}
+      - PRIVATE_KEY=${FAUCET_PRIVATE_KEY:-0x56289e99c94b6912bfc12adc093c9b51124f0dc54ac7a766b2bc5ccf558d8027}
+      - DRIP_AMOUNT=${DRIP_AMOUNT:-1000000000000000000}
+      - RATE_LIMIT_WINDOW=${RATE_LIMIT_WINDOW:-3600000}
+      - RATE_LIMIT_MAX_REQUESTS=${RATE_LIMIT_MAX_REQUESTS:-10}
+    depends_on:
+      avalanchego-1:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - supernet-localnet
+      - supernet-tooling
+    restart: unless-stopped
+
+  # PostgreSQL Database for Blockscout
+  blockscout-db:
+    image: postgres:${POSTGRES_VERSION:-15}
+    container_name: supernet-blockscout-db
+    hostname: blockscout-db
+    environment:
+      - POSTGRES_DB=${BLOCKSCOUT_DB_NAME:-blockscout}
+      - POSTGRES_USER=${BLOCKSCOUT_DB_USER:-blockscout}
+      - POSTGRES_PASSWORD=${BLOCKSCOUT_DB_PASSWORD:-blockscout_password}
+      - POSTGRES_INITDB_ARGS=--data-checksums
+    volumes:
+      - blockscout-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${BLOCKSCOUT_DB_USER:-blockscout}"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - supernet-explorer
+    restart: unless-stopped
+
+  # Redis for Blockscout
+  blockscout-redis:
+    image: redis:${REDIS_VERSION:-7-alpine}
+    container_name: supernet-blockscout-redis
+    hostname: blockscout-redis
+    command: redis-server --appendonly yes
+    volumes:
+      - blockscout-redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - supernet-explorer
+    restart: unless-stopped
+
+  # Blockscout Explorer
+  blockscout:
+    image: blockscout/blockscout:${BLOCKSCOUT_VERSION:-latest}
+    container_name: supernet-blockscout
+    hostname: blockscout
+    ports:
+      - "${BLOCKSCOUT_PORT:-4000}:4000"
+    environment:
+      - DATABASE_URL=postgresql://${BLOCKSCOUT_DB_USER:-blockscout}:${BLOCKSCOUT_DB_PASSWORD:-blockscout_password}@blockscout-db:5432/${BLOCKSCOUT_DB_NAME:-blockscout}
+      - ETHEREUM_JSONRPC_VARIANT=geth
+      - ETHEREUM_JSONRPC_HTTP_URL=${RPC_URL:-http://avalanchego-1:9650/ext/bc/C/rpc}
+      - ETHEREUM_JSONRPC_WS_URL=${WS_URL:-ws://avalanchego-1:9650/ext/bc/C/ws}
+      - NETWORK=${NETWORK_NAME:-SuperNet LocalNet}
+      - SUBNETWORK=${SUBNETWORK_NAME:-KV Precompile Testnet}
+      - CHAIN_ID=${NETWORK_ID:-99999}
+      - COIN=${COIN_NAME:-AVAX}
+      - COIN_NAME=${COIN_NAME:-AVAX}
+      - LOGO=${LOGO_URL:-/images/supernet_logo.svg}
+      - LOGO_FOOTER=${LOGO_FOOTER_URL:-/images/supernet_logo.svg}
+      - REDIS_URL=redis://blockscout-redis:6379
+      - SECRET_KEY_BASE=${SECRET_KEY_BASE:-56NtB48ear7+wMSf0+YLPKxIoqcdgQ9glQfv3jg+xeKEA1htBI2tbTBjmhQVu75BDzzSLqQleQh5}
+      - PORT=4000
+      - MIX_ENV=prod
+    depends_on:
+      blockscout-db:
+        condition: service_healthy
+      blockscout-redis:
+        condition: service_healthy
+      avalanchego-1:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - supernet-explorer
+      - supernet-localnet
+    restart: unless-stopped
+
+  # Hasura GraphQL Gateway
+  hasura:
+    image: hasura/graphql-engine:${HASURA_VERSION:-v2.36.0}
+    container_name: supernet-hasura
+    hostname: hasura
+    ports:
+      - "${HASURA_PORT:-8080}:8080"
+    environment:
+      - HASURA_GRAPHQL_DATABASE_URL=postgresql://${BLOCKSCOUT_DB_USER:-blockscout}:${BLOCKSCOUT_DB_PASSWORD:-blockscout_password}@blockscout-db:5432/${BLOCKSCOUT_DB_NAME:-blockscout}
+      - HASURA_GRAPHQL_ENABLE_CONSOLE=true
+      - HASURA_GRAPHQL_DEV_MODE=true
+      - HASURA_GRAPHQL_ENABLED_LOG_TYPES=startup, http-log, webhook-log, websocket-log, query-log
+      - HASURA_GRAPHQL_ADMIN_SECRET=${HASURA_ADMIN_SECRET:-}
+      - HASURA_GRAPHQL_UNAUTHORIZED_ROLE=anonymous
+      - HASURA_GRAPHQL_ENABLE_ALLOWLIST=false
+      - HASURA_GRAPHQL_CORS_DOMAIN=*
+      - HASURA_GRAPHQL_DISABLE_CORS=false
+      - HASURA_GRAPHQL_ENABLE_REST_ENDPOINTS=true
+      - HASURA_GRAPHQL_METADATA_DATABASE_URL=postgresql://${BLOCKSCOUT_DB_USER:-blockscout}:${BLOCKSCOUT_DB_PASSWORD:-blockscout_password}@blockscout-db:5432/${BLOCKSCOUT_DB_NAME:-blockscout}
+    depends_on:
+      blockscout-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - supernet-explorer
+      - supernet-tooling
+    restart: unless-stopped
+
+  # Prometheus Monitoring
+  prometheus:
+    image: prom/prometheus:${PROMETHEUS_VERSION:-latest}
+    container_name: supernet-prometheus
+    hostname: prometheus
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./compose/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9090/-/healthy"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - supernet-localnet
+      - supernet-monitoring
+    restart: unless-stopped
+
+  # Grafana Dashboards
+  grafana:
+    image: grafana/grafana:${GRAFANA_VERSION:-latest}
+    container_name: supernet-grafana
+    hostname: grafana
+    ports:
+      - "${GRAFANA_PORT:-3001}:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-supernet}
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_INSTALL_PLUGINS=grafana-clock-panel,grafana-simple-json-datasource
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./ops/grafana:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - supernet-monitoring
+      - supernet-tooling
+    restart: unless-stopped
+
+# Networks
+networks:
+  supernet-localnet:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+  supernet-explorer:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.21.0.0/16
+  supernet-tooling:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.22.0.0/16
+  supernet-monitoring:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.23.0.0/16
+
+# Volumes
+volumes:
+  avalanchego-1-data:
+    driver: local
+  avalanchego-2-data:
+    driver: local
+  avalanchego-3-data:
+    driver: local
+  avalanchego-4-data:
+    driver: local
+  avalanchego-5-data:
+    driver: local
+  blockscout-db-data:
+    driver: local
+  blockscout-redis-data:
+    driver: local
+  prometheus-data:
+    driver: local
+  grafana-data:
+    driver: local

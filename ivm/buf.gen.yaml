@@ -1,0 +1,69 @@
+# Buf code generation configuration for SuperNet I-VM
+# Generates Go, TypeScript, and Rust bindings from protocol buffer definitions
+
+version: v1
+
+# Managed mode for consistent field naming and imports
+managed:
+  enabled: true
+  go_package_prefix:
+    default: github.com/ethanj/supernet-monorepo/ivm
+    except:
+      - buf.build/googleapis/googleapis
+  optimize_for: SPEED
+
+# Plugin configurations for different languages
+plugins:
+  # Go code generation
+  - plugin: buf.build/protocolbuffers/go
+    out: gen/go
+    opt:
+      - paths=source_relative
+      - Mgoogle/protobuf/timestamp.proto=google.golang.org/protobuf/types/known/timestamppb
+      - Mgoogle/protobuf/any.proto=google.golang.org/protobuf/types/known/anypb
+
+  # Go gRPC generation
+  - plugin: buf.build/grpc/go
+    out: gen/go
+    opt:
+      - paths=source_relative
+      - require_unimplemented_servers=false
+
+  # TypeScript generation
+  - plugin: buf.build/bufbuild/es
+    out: gen/typescript
+    opt:
+      - target=ts
+      - import_extension=.js
+
+  # TypeScript Connect-ES generation (for gRPC-Web)
+  - plugin: buf.build/connectrpc/es
+    out: gen/typescript
+    opt:
+      - target=ts
+      - import_extension=.js
+
+  # Rust generation
+  - plugin: buf.build/community/neoeinstein-prost
+    out: gen/rust/src
+    opt:
+      - compile_well_known_types
+      - extern_path=.google.protobuf=::pbjson_types
+      - file_descriptor_set
+
+  # Rust tonic generation (for gRPC)
+  - plugin: buf.build/community/neoeinstein-tonic
+    out: gen/rust/src
+    opt:
+      - compile_well_known_types
+      - extern_path=.google.protobuf=::pbjson_types
+
+  # Python generation (optional, for tooling)
+  - plugin: buf.build/protocolbuffers/python
+    out: gen/python
+    opt:
+      - pyi_out=gen/python
+
+  # Python gRPC generation
+  - plugin: buf.build/grpc/python
+    out: gen/python

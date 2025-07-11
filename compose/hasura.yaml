@@ -1,0 +1,118 @@
+# SuperNet Hasura GraphQL Gateway Configuration
+# Provides REST and GraphQL API access to Blockscout data
+#
+# Usage:
+#   docker-compose -f compose/hasura.yaml up -d
+#   docker-compose -f compose/hasura.yaml down
+
+services:
+  # Hasura GraphQL Engine
+  hasura:
+    image: hasura/graphql-engine:v2.36.0
+    container_name: supernet-hasura
+    hostname: hasura
+    ports:
+      - "8080:8080"
+    environment:
+      # Database Configuration
+      HASURA_GRAPHQL_DATABASE_URL: postgresql://blockscout:blockscout_password@blockscout-db:5432/blockscout
+
+      # GraphQL Configuration
+      HASURA_GRAPHQL_ENABLE_CONSOLE: "true"
+      HASURA_GRAPHQL_DEV_MODE: "true"
+      HASURA_GRAPHQL_ENABLED_LOG_TYPES: startup, http-log, webhook-log, websocket-log, query-log
+
+      # Security Configuration (disabled for local development)
+      HASURA_GRAPHQL_ADMIN_SECRET: ""
+      HASURA_GRAPHQL_UNAUTHORIZED_ROLE: "anonymous"
+      HASURA_GRAPHQL_ENABLE_ALLOWLIST: "false"
+
+      # CORS Configuration
+      HASURA_GRAPHQL_CORS_DOMAIN: "*"
+      HASURA_GRAPHQL_DISABLE_CORS: "false"
+
+      # REST API Configuration
+      HASURA_GRAPHQL_ENABLE_REST_ENDPOINTS: "true"
+
+      # Performance Configuration
+      HASURA_GRAPHQL_CONNECTION_COMPRESSION: "true"
+      HASURA_GRAPHQL_LIVE_QUERIES_MULTIPLEXED_REFETCH_INTERVAL: 1000
+      HASURA_GRAPHQL_LIVE_QUERIES_MULTIPLEXED_BATCH_SIZE: 100
+
+      # Metadata Configuration
+      HASURA_GRAPHQL_METADATA_DATABASE_URL: postgresql://blockscout:blockscout_password@blockscout-db:5432/blockscout
+
+      # WebSocket Configuration
+      HASURA_GRAPHQL_WS_READ_COOKIE: "false"
+
+      # Experimental Features
+      HASURA_GRAPHQL_EXPERIMENTAL_FEATURES: "inherited_roles"
+
+    # depends_on:
+      # - blockscout-db  # External service from blockscout.yaml
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - supernet-explorer
+      - supernet-hasura
+    restart: unless-stopped
+    volumes:
+      # Mount metadata and migrations
+      - ./hasura/metadata:/hasura-metadata:ro
+      - ./hasura/migrations:/hasura-migrations:ro
+      - ./hasura/seeds:/hasura-seeds:ro
+
+  # Hasura CLI for development (optional)
+  hasura-cli:
+    image: hasura/graphql-engine:v2.36.0
+    container_name: supernet-hasura-cli
+    hostname: hasura-cli
+    environment:
+      HASURA_GRAPHQL_ENDPOINT: http://hasura:8080
+      HASURA_GRAPHQL_ADMIN_SECRET: ""
+    volumes:
+      - ./hasura:/hasura-project
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    working_dir: /hasura-project
+    networks:
+      - supernet-hasura
+    profiles:
+      - cli
+    command: ["sleep", "infinity"]
+
+  # GraphQL Playground (alternative to Hasura console)
+  graphql-playground:
+    image: graphql/playground:latest
+    container_name: supernet-graphql-playground
+    hostname: graphql-playground
+    ports:
+      - "4001:4000"
+    environment:
+      GRAPHQL_ENDPOINT: http://localhost:8080/v1/graphql
+      GRAPHQL_SUBSCRIPTIONS_ENDPOINT: ws://localhost:8080/v1/graphql
+    depends_on:
+      - hasura
+    networks:
+      - supernet-hasura
+    profiles:
+      - playground
+    restart: unless-stopped
+
+# Import existing blockscout network
+networks:
+  supernet-explorer:
+    external: true
+  supernet-hasura:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.22.0.0/16
+
+# Volumes for Hasura data
+volumes:
+  hasura-metadata:
+    driver: local

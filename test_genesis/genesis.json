@@ -1,0 +1,114 @@
+{
+  "networkID": 99999,
+  "allocations": [
+    {
+      "ethAddr": "0x3348092c95abc21af68867c9ab4e58205f9432d2",
+      "avaxAddr": "X-local7bfbc8cb738f4d72ee7e39339f8e79b812c114d1",
+      "initialAmount": 10000000000000000000000,
+      "unlockSchedule": [
+        {
+          "amount": 10000000000000000000000,
+          "locktime": 0
+        }
+      ]
+    },
+    {
+      "ethAddr": "0x5c9e505fca4900c7f0a8ed6ed7410b56b1a35eda",
+      "avaxAddr": "X-local79e2db9aee422dc08435de36945dee530456e3a0",
+      "initialAmount": 10000000000000000000000,
+      "unlockSchedule": [
+        {
+          "amount": 10000000000000000000000,
+          "locktime": 0
+        }
+      ]
+    },
+    {
+      "ethAddr": "0x81cb5771a41c135046bffe723f2c839c8f272cf6",
+      "avaxAddr": "X-locale373d8b80cd24c57067a7841eeee829ff06e03bb",
+      "initialAmount": 10000000000000000000000,
+      "unlockSchedule": [
+        {
+          "amount": 10000000000000000000000,
+          "locktime": 0
+        }
+      ]
+    },
+    {
+      "ethAddr": "0x0d0cb2bac5e271aa63f57c1ea99f222c506550ff",
+      "avaxAddr": "X-local473c29e8890c150dadc7dd9b654c86f90fd07c4d",
+      "initialAmount": 10000000000000000000000,
+      "unlockSchedule": [
+        {
+          "amount": 10000000000000000000000,
+          "locktime": 0
+        }
+      ]
+    },
+    {
+      "ethAddr": "0x4c7eafd656e1abf4cbab6d67f04d8e74bc9f9030",
+      "avaxAddr": "X-local4a8c22083ba5f94b0a582d90d747e0bd76537663",
+      "initialAmount": 10000000000000000000000,
+      "unlockSchedule": [
+        {
+          "amount": 10000000000000000000000,
+          "locktime": 0
+        }
+      ]
+    }
+  ],
+  "startTime": 1752009158,
+  "initialStakeDuration": 31536000,
+  "initialStakeDurationOffset": 0,
+  "initialStakedFunds": [
+    "X-local7bfbc8cb738f4d72ee7e39339f8e79b812c114d1",
+    "X-local79e2db9aee422dc08435de36945dee530456e3a0",
+    "X-locale373d8b80cd24c57067a7841eeee829ff06e03bb",
+    "X-local473c29e8890c150dadc7dd9b654c86f90fd07c4d",
+    "X-local4a8c22083ba5f94b0a582d90d747e0bd76537663"
+  ],
+  "initialStakers": [
+    {
+      "nodeID": "NodeID-f52658796245c2c08950",
+      "rewardAddress": "X-local7bfbc8cb738f4d72ee7e39339f8e79b812c114d1",
+      "delegationFee": 20000,
+      "stakeAmount": 2000000000000000000000,
+      "startTime": 1752009158,
+      "endTime": 1783545158
+    },
+    {
+      "nodeID": "NodeID-ae4f1162dbe716cffd29",
+      "rewardAddress": "X-local79e2db9aee422dc08435de36945dee530456e3a0",
+      "delegationFee": 20000,
+      "stakeAmount": 2000000000000000000000,
+      "startTime": 1752009158,
+      "endTime": 1783545158
+    },
+    {
+      "nodeID": "NodeID-095eeb5415fc7017f9aa",
+      "rewardAddress": "X-locale373d8b80cd24c57067a7841eeee829ff06e03bb",
+      "delegationFee": 20000,
+      "stakeAmount": 2000000000000000000000,
+      "startTime": 1752009158,
+      "endTime": 1783545158
+    },
+    {
+      "nodeID": "NodeID-ecd383e232c00f5b2775",
+      "rewardAddress": "X-local473c29e8890c150dadc7dd9b654c86f90fd07c4d",
+      "delegationFee": 20000,
+      "stakeAmount": 2000000000000000000000,
+      "startTime": 1752009158,
+      "endTime": 1783545158
+    },
+    {
+      "nodeID": "NodeID-e6dbe9fc66fcf9a83b13",
+      "rewardAddress": "X-local4a8c22083ba5f94b0a582d90d747e0bd76537663",
+      "delegationFee": 20000,
+      "stakeAmount": 2000000000000000000000,
+      "startTime": 1752009158,
+      "endTime": 1783545158
+    }
+  ],
+  "cChainGenesis": "{\"config\": {\"chainId\": 99999, \"homesteadBlock\": 0, \"eip150Block\": 0, \"eip150Hash\": \"0x0000000000000000000000000000000000000000000000000000000000000000\", \"eip155Block\": 0, \"eip158Block\": 0, \"byzantiumBlock\": 0, \"constantinopleBlock\": 0, \"petersburgBlock\": 0, \"istanbulBlock\": 0, \"muirGlacierBlock\": 0, \"subnetEVMTimestamp\": 0, \"feeConfig\": {\"gasLimit\": 15000000, \"targetBlockRate\": 2, \"minBaseFee\": 25000000000, \"targetGas\": 15000000, \"baseFeeChangeDenominator\": 36, \"minBlockGasCost\": 0, \"maxBlockGasCost\": 1000000, \"blockGasCostStep\": 200000}, \"genesisPrecompiles\": {\"0x0300000000000000000000000000000000000000\": {\"blockTimestamp\": 0, \"disable\": false, \"gasSchedule\": {\"set\": 20000, \"get\": 5000, \"delete\": 15000, \"exists\": 3000, \"keys\": 10000}}}}, \"nonce\": \"0x0\", \"timestamp\": \"0x686d89c6\", \"extraData\": \"0x00\", \"gasLimit\": \"0xe4e1c0\", \"difficulty\": \"0x0\", \"mixHash\": \"0x0000000000000000000000000000000000000000000000000000000000000000\", \"coinbase\": \"0x0000000000000000000000000000000000000000\", \"alloc\": {\"0x3348092c95abc21af68867c9ab4e58205f9432d2\": {\"balance\": \"0x21e19e0c9bab2400000\"}, \"0x5c9e505fca4900c7f0a8ed6ed7410b56b1a35eda\": {\"balance\": \"0x21e19e0c9bab2400000\"}, \"0x81cb5771a41c135046bffe723f2c839c8f272cf6\": {\"balance\": \"0x21e19e0c9bab2400000\"}, \"0x0d0cb2bac5e271aa63f57c1ea99f222c506550ff\": {\"balance\": \"0x21e19e0c9bab2400000\"}, \"0x4c7eafd656e1abf4cbab6d67f04d8e74bc9f9030\": {\"balance\": \"0x21e19e0c9bab2400000\"}}, \"airdropHash\": \"0x0000000000000000000000000000000000000000000000000000000000000000\", \"airdropAmount\": null, \"number\": \"0x0\", \"gasUsed\": \"0x0\", \"parentHash\": \"0x0000000000000000000000000000000000000000000000000000000000000000\"}",
+  "message": "SuperNet KV LocalNet Genesis - 5 Validators"
+}

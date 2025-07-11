@@ -1,0 +1,226 @@
+# REST API endpoints for SuperNet blockchain data
+- name: GetBlocks
+  url: blocks
+  methods:
+    - GET
+  definition:
+    query:
+      query: |
+        query GetBlocks($limit: Int = 10, $offset: Int = 0, $order_by: [blocks_order_by!] = [{blockNumber: desc}]) {
+          blocks(limit: $limit, offset: $offset, order_by: $order_by) {
+            blockHash
+            blockNumber
+            blockTimestamp
+            gas_used
+            gas_limit
+            miner_hash
+            parent_hash
+            size
+            total_difficulty
+            transactions_count
+          }
+        }
+
+- name: GetBlock
+  url: blocks/:blockNumber
+  methods:
+    - GET
+  definition:
+    query:
+      query: |
+        query GetBlock($blockNumber: bigint!) {
+          block(blockNumber: $blockNumber) {
+            blockHash
+            blockNumber
+            blockTimestamp
+            gas_used
+            gas_limit
+            miner_hash
+            parent_hash
+            size
+            total_difficulty
+            transactions_count
+            transactions {
+              txHash
+              fromAddress
+              toAddress
+              value
+              gasUsed
+              gasPrice
+              status
+            }
+          }
+        }
+
+- name: GetTransactions
+  url: transactions
+  methods:
+    - GET
+  definition:
+    query:
+      query: |
+        query GetTransactions($limit: Int = 10, $offset: Int = 0, $order_by: [transactions_order_by!] = [{blockNumber: desc}]) {
+          transactions(limit: $limit, offset: $offset, order_by: $order_by) {
+            txHash
+            blockNumber
+            fromAddress
+            toAddress
+            value
+            gasUsed
+            gasPrice
+            status
+            input
+            nonce
+          }
+        }
+
+- name: GetTransaction
+  url: transactions/:txHash
+  methods:
+    - GET
+  definition:
+    query:
+      query: |
+        query GetTransaction($txHash: bytea!) {
+          transaction(txHash: $txHash) {
+            txHash
+            blockNumber
+            fromAddress
+            toAddress
+            value
+            gasUsed
+            gasPrice
+            status
+            input
+            nonce
+            logs {
+              contractAddress
+              topic0
+              topic1
+              topic2
+              topic3
+              data
+            }
+          }
+        }
+
+- name: GetAddress
+  url: addresses/:address
+  methods:
+    - GET
+  definition:
+    query:
+      query: |
+        query GetAddress($address: bytea!) {
+          address(address: $address) {
+            address
+            balance
+            txCount
+            transactions {
+              txHash
+              blockNumber
+              fromAddress
+              toAddress
+              value
+              gasUsed
+              status
+            }
+          }
+        }
+
+- name: GetKVOperations
+  url: kv/operations
+  methods:
+    - GET
+  definition:
+    query:
+      query: |
+        query GetKVOperations($limit: Int = 10, $offset: Int = 0) {
+          logs(
+            where: {
+              contractAddress: {_eq: "\\x0300000000000000000000000000000000000001"}
+              topic0: {_in: ["\\x4d7b8c1b9b8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c", "\\x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925"]}
+            }
+            limit: $limit
+            offset: $offset
+            order_by: [{blockNumber: desc}]
+          ) {
+            txHash
+            blockNumber
+            contractAddress
+            topic0
+            topic1
+            topic2
+            topic3
+            data
+          }
+        }
+
+- name: GetKVStats
+  url: kv/stats
+  methods:
+    - GET
+  definition:
+    query:
+      query: |
+        query GetKVStats {
+          logsAggregate(
+            where: {
+              contractAddress: {_eq: "\\x0300000000000000000000000000000000000001"}
+            }
+          ) {
+            aggregate {
+              count
+            }
+          }
+          kvSetOperations: logsAggregate(
+            where: {
+              contractAddress: {_eq: "\\x0300000000000000000000000000000000000001"}
+              topic0: {_eq: "\\x4d7b8c1b9b8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c8c"}
+            }
+          ) {
+            aggregate {
+              count
+            }
+          }
+          kvDeleteOperations: logsAggregate(
+            where: {
+              contractAddress: {_eq: "\\x0300000000000000000000000000000000000001"}
+              topic0: {_eq: "\\x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925"}
+            }
+          ) {
+            aggregate {
+              count
+            }
+          }
+        }
+
+- name: SearchTransactions
+  url: search/transactions
+  methods:
+    - GET
+  definition:
+    query:
+      query: |
+        query SearchTransactions($address: bytea, $limit: Int = 10, $offset: Int = 0) {
+          transactions(
+            where: {
+              _or: [
+                {fromAddress: {_eq: $address}}
+                {toAddress: {_eq: $address}}
+              ]
+            }
+            limit: $limit
+            offset: $offset
+            order_by: [{blockNumber: desc}]
+          ) {
+            txHash
+            blockNumber
+            fromAddress
+            toAddress
+            value
+            gasUsed
+            gasPrice
+            status
+          }
+        }

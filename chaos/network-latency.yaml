@@ -1,0 +1,75 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: supernet-validator-latency
+  namespace: default
+  labels:
+    app: supernet-chaos
+    experiment: network-latency
+spec:
+  # Inject 250ms latency between validators for 2 minutes
+  action: delay
+  mode: all
+  selector:
+    labelSelectors:
+      app: supernet-validator
+  delay:
+    latency: "250ms"
+    correlation: "0"
+    jitter: "10ms"
+  direction: both
+  target:
+    mode: all
+    selector:
+      labelSelectors:
+        app: supernet-validator
+  duration: "2m"
+  scheduler:
+    cron: "@every 30m"  # Run every 30 minutes
+
+---
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: supernet-validator-partition
+  namespace: default
+  labels:
+    app: supernet-chaos
+    experiment: network-partition
+spec:
+  # Simulate network partition between validators
+  action: partition
+  mode: fixed
+  value: "1"
+  selector:
+    labelSelectors:
+      app: supernet-validator
+  direction: both
+  duration: "30s"
+  scheduler:
+    cron: "@every 2h"  # Run every 2 hours
+
+---
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: supernet-validator-bandwidth
+  namespace: default
+  labels:
+    app: supernet-chaos
+    experiment: bandwidth-limit
+spec:
+  # Limit bandwidth between validators
+  action: bandwidth
+  mode: all
+  selector:
+    labelSelectors:
+      app: supernet-validator
+  bandwidth:
+    rate: "1mbps"
+    limit: 20971520  # 20MB buffer
+    buffer: 10000
+  direction: both
+  duration: "1m"
+  scheduler:
+    cron: "@every 1h"  # Run every hour

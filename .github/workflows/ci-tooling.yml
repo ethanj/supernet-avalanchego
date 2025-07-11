@@ -12,6 +12,10 @@ on:
       - 'tooling/**'
       - '.github/workflows/ci-tooling.yml'
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest

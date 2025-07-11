@@ -1,0 +1,172 @@
+name: Integration Tests - KV Precompile
+
+on:
+  push:
+    branches: [main, t1-core]
+    paths:
+      - 'core/**'
+      - 'scripts/**'
+      - 'compose/**'
+      - '.github/workflows/integration-tests.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'core/**'
+      - 'scripts/**'
+      - 'compose/**'
+      - '.github/workflows/integration-tests.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TIMEOUT: 30m
+  RPC_URI: http://localhost:9650/ext/bc/C/rpc
+  CHAIN_ID: 99999
+
+jobs:
+  integration-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      # We'll start LocalNet as a service container
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Go
+        uses: actions/setup-go@v4
+        with:
+          go-version: '1.23'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: 8
+
+      - name: Cache Go modules
+        uses: actions/cache@v3
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}
+          restore-keys: |
+            ${{ runner.os }}-go-
+
+      - name: Cache pnpm store
+        uses: actions/cache@v3
+        with:
+          path: ~/.pnpm-store
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y jq curl
+
+      - name: Build AvalancheGo
+        run: |
+          cd core/avalanchego
+          ./scripts/build.sh
+
+      - name: Build Subnet-EVM
+        run: |
+          cd core/subnet-evm
+          ./scripts/build.sh
+
+      - name: Generate Genesis Configuration
+        run: |
+          python3 scripts/genesis_kv.py -o genesis
+          ls -la genesis/
+
+      - name: Start LocalNet
+        run: |
+          echo "Starting 5-validator LocalNet..."
+          ./scripts/localnet.sh start
+          
+          # Wait for LocalNet to be ready
+          echo "Waiting for LocalNet to be ready..."
+          timeout 300 bash -c 'until curl -f http://localhost:9650/ext/health; do sleep 5; done'
+          
+          # Verify all validators are healthy
+          for port in 9650 9652 9654 9656 9658; do
+            echo "Checking validator on port $port..."
+            curl -f "http://localhost:$port/ext/health" || exit 1
+          done
+
+      - name: Install Hardhat dependencies
+        run: |
+          cd core/subnet-evm/contracts
+          npm install
+
+      - name: Run KV Precompile Integration Tests
+        run: |
+          cd core/subnet-evm/contracts
+          
+          # Set environment variables for Hardhat
+          export RPC_URI=${{ env.RPC_URI }}
+          export CHAIN_ID=${{ env.CHAIN_ID }}
+          
+          # Run the KV precompile integration test
+          npx hardhat test test/kvstore_integration.ts --network local
+
+      - name: Verify LocalNet Health After Tests
+        run: |
+          echo "Verifying LocalNet health after tests..."
+          for port in 9650 9652 9654 9656 9658; do
+            health_response=$(curl -s "http://localhost:$port/ext/health")
+            if echo "$health_response" | grep -q '"healthy":true'; then
+              echo "✅ Validator on port $port is healthy"
+            else
+              echo "❌ Validator on port $port is unhealthy: $health_response"
+              exit 1
+            fi
+          done
+
+      - name: Stop LocalNet
+        if: always()
+        run: |
+          echo "Stopping LocalNet..."
+          ./scripts/localnet.sh stop || true
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v3
+        with:
+          name: integration-test-results
+          path: |
+            core/subnet-evm/contracts/test-results/
+            logs/
+          retention-days: 7
+
+      - name: Upload LocalNet logs
+        if: failure()
+        uses: actions/upload-artifact@v3
+        with:
+          name: localnet-logs
+          path: |
+            logs/
+            /tmp/avalanchego-*
+          retention-days: 7

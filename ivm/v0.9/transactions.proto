@@ -1,0 +1,305 @@
+// SuperNet I-VM (Interchain Virtual Machine) Transaction Protocol v0.9
+// 
+// This protocol buffer definition describes the transaction format for the
+// SuperNet I-VM, which enables interchain communication and state management
+// across multiple blockchain networks.
+//
+// Based on Avalanche Contract ABI Specification and EIP-1559 transaction format.
+
+syntax = "proto3";
+
+package ivm.v0_9;
+
+option go_package = "github.com/ethanj/supernet-monorepo/ivm/v0_9;ivmv09";
+option java_package = "com.supernet.ivm.v0_9";
+option java_outer_classname = "TransactionsProto";
+option csharp_namespace = "SuperNet.IVM.V0_9";
+
+import "google/protobuf/timestamp.proto";
+
+// Transaction represents a complete I-VM transaction
+message Transaction {
+  // Transaction metadata
+  TransactionHeader header = 1;
+  
+  // Transaction payload containing the actual operation
+  TransactionPayload payload = 2;
+  
+  // Digital signature proving authorization
+  Signature signature = 3;
+  
+  // Optional metadata for debugging and analytics
+  TransactionMetadata metadata = 4;
+}
+
+// TransactionHeader contains essential transaction information
+message TransactionHeader {
+  // Transaction version for protocol evolution
+  uint32 version = 1;
+  
+  // Unique transaction identifier
+  bytes tx_id = 2;
+  
+  // Source chain identifier
+  string source_chain_id = 3;
+  
+  // Destination chain identifier (for cross-chain transactions)
+  string destination_chain_id = 4;
+  
+  // Transaction nonce to prevent replay attacks
+  uint64 nonce = 5;
+  
+  // Gas limit for transaction execution
+  uint64 gas_limit = 6;
+  
+  // Maximum fee per gas unit (EIP-1559)
+  uint64 max_fee_per_gas = 7;
+  
+  // Maximum priority fee per gas unit (EIP-1559)
+  uint64 max_priority_fee_per_gas = 8;
+  
+  // Transaction expiration timestamp
+  google.protobuf.Timestamp expires_at = 9;
+  
+  // Transaction type identifier
+  TransactionType tx_type = 10;
+}
+
+// TransactionPayload contains the operation-specific data
+message TransactionPayload {
+  oneof payload {
+    // Key-Value store operations
+    KVOperation kv_operation = 1;
+    
+    // Cross-chain message passing
+    CrossChainMessage cross_chain_message = 2;
+    
+    // Smart contract deployment
+    ContractDeployment contract_deployment = 3;
+    
+    // Smart contract execution
+    ContractExecution contract_execution = 4;
+    
+    // Asset transfer operations
+    AssetTransfer asset_transfer = 5;
+    
+    // Governance operations
+    GovernanceOperation governance_operation = 6;
+    
+    // Custom operation for extensibility
+    CustomOperation custom_operation = 99;
+  }
+}
+
+// KVOperation represents key-value store operations
+message KVOperation {
+  // Operation type
+  KVOperationType operation_type = 1;
+  
+  // Key for the operation (32 bytes for compatibility with Ethereum)
+  bytes key = 2;
+  
+  // Value for set operations (optional for get/delete)
+  bytes value = 3;
+  
+  // Optional namespace for key isolation
+  string namespace = 4;
+  
+  // Time-to-live for the key (0 = permanent)
+  uint64 ttl_seconds = 5;
+}
+
+// CrossChainMessage for interchain communication
+message CrossChainMessage {
+  // Message type identifier
+  string message_type = 1;
+  
+  // Serialized message payload
+  bytes payload = 2;
+  
+  // Target contract address on destination chain
+  bytes target_address = 3;
+  
+  // Callback information for response handling
+  CallbackInfo callback = 4;
+  
+  // Message priority (higher = more urgent)
+  uint32 priority = 5;
+}
+
+// ContractDeployment for smart contract deployment
+message ContractDeployment {
+  // Contract bytecode
+  bytes bytecode = 1;
+  
+  // Constructor arguments (ABI-encoded)
+  bytes constructor_args = 2;
+  
+  // Contract metadata (name, version, etc.)
+  ContractMetadata contract_metadata = 3;
+  
+  // Salt for CREATE2 deployment (optional)
+  bytes salt = 4;
+}
+
+// ContractExecution for smart contract calls
+message ContractExecution {
+  // Target contract address
+  bytes contract_address = 1;
+  
+  // Function selector (first 4 bytes of keccak256(signature))
+  bytes function_selector = 2;
+  
+  // ABI-encoded function arguments
+  bytes function_args = 3;
+  
+  // Value to send with the call (in wei)
+  uint64 value = 4;
+}
+
+// AssetTransfer for moving assets between accounts/chains
+message AssetTransfer {
+  // Asset identifier (contract address or native token identifier)
+  bytes asset_id = 1;
+  
+  // Sender address
+  bytes from_address = 2;
+  
+  // Recipient address
+  bytes to_address = 3;
+  
+  // Amount to transfer (in smallest unit)
+  uint64 amount = 4;
+  
+  // Optional memo/note
+  string memo = 5;
+}
+
+// GovernanceOperation for protocol governance
+message GovernanceOperation {
+  // Proposal identifier
+  bytes proposal_id = 1;
+  
+  // Governance action type
+  GovernanceActionType action_type = 2;
+  
+  // Action-specific parameters
+  bytes action_params = 3;
+  
+  // Voting power (for voting operations)
+  uint64 voting_power = 4;
+}
+
+// CustomOperation for extensibility
+message CustomOperation {
+  // Operation identifier
+  string operation_id = 1;
+  
+  // Version of the custom operation
+  uint32 version = 2;
+  
+  // Serialized operation data
+  bytes data = 3;
+  
+  // Optional schema reference for data interpretation
+  string schema_uri = 4;
+}
+
+// Signature contains cryptographic proof of authorization
+message Signature {
+  // Signature algorithm identifier
+  SignatureAlgorithm algorithm = 1;
+  
+  // Public key of the signer
+  bytes public_key = 2;
+  
+  // Digital signature bytes
+  bytes signature_bytes = 3;
+  
+  // Recovery ID (for ECDSA signatures)
+  uint32 recovery_id = 4;
+}
+
+// TransactionMetadata for debugging and analytics
+message TransactionMetadata {
+  // Transaction creation timestamp
+  google.protobuf.Timestamp created_at = 1;
+  
+  // Client identifier (wallet, dApp, etc.)
+  string client_id = 2;
+  
+  // Client version
+  string client_version = 3;
+  
+  // Optional tags for categorization
+  repeated string tags = 4;
+  
+  // Custom metadata fields
+  map<string, string> custom_fields = 5;
+}
+
+// Supporting message types
+message CallbackInfo {
+  // Callback contract address
+  bytes callback_address = 1;
+  
+  // Callback function selector
+  bytes callback_selector = 2;
+  
+  // Maximum gas for callback execution
+  uint64 callback_gas_limit = 3;
+}
+
+message ContractMetadata {
+  // Contract name
+  string name = 1;
+  
+  // Contract version
+  string version = 2;
+  
+  // Contract description
+  string description = 3;
+  
+  // Contract ABI (JSON string)
+  string abi = 4;
+  
+  // Source code hash for verification
+  bytes source_hash = 5;
+}
+
+// Enumerations
+enum TransactionType {
+  TRANSACTION_TYPE_UNSPECIFIED = 0;
+  TRANSACTION_TYPE_KV_OPERATION = 1;
+  TRANSACTION_TYPE_CROSS_CHAIN_MESSAGE = 2;
+  TRANSACTION_TYPE_CONTRACT_DEPLOYMENT = 3;
+  TRANSACTION_TYPE_CONTRACT_EXECUTION = 4;
+  TRANSACTION_TYPE_ASSET_TRANSFER = 5;
+  TRANSACTION_TYPE_GOVERNANCE_OPERATION = 6;
+  TRANSACTION_TYPE_CUSTOM = 99;
+}
+
+enum KVOperationType {
+  KV_OPERATION_TYPE_UNSPECIFIED = 0;
+  KV_OPERATION_TYPE_SET = 1;
+  KV_OPERATION_TYPE_GET = 2;
+  KV_OPERATION_TYPE_DELETE = 3;
+  KV_OPERATION_TYPE_EXISTS = 4;
+  KV_OPERATION_TYPE_KEYS = 5;
+}
+
+enum GovernanceActionType {
+  GOVERNANCE_ACTION_TYPE_UNSPECIFIED = 0;
+  GOVERNANCE_ACTION_TYPE_PROPOSE = 1;
+  GOVERNANCE_ACTION_TYPE_VOTE = 2;
+  GOVERNANCE_ACTION_TYPE_EXECUTE = 3;
+  GOVERNANCE_ACTION_TYPE_CANCEL = 4;
+}
+
+enum SignatureAlgorithm {
+  SIGNATURE_ALGORITHM_UNSPECIFIED = 0;
+  SIGNATURE_ALGORITHM_ECDSA_SECP256K1 = 1;
+  SIGNATURE_ALGORITHM_ECDSA_SECP256R1 = 2;
+  SIGNATURE_ALGORITHM_ED25519 = 3;
+  SIGNATURE_ALGORITHM_BLS12_381 = 4;
+}

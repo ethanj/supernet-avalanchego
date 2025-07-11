@@ -26,6 +26,9 @@ yarn-error.log*
 .env
 .env.local
 .env.*.local
+.env.production
+.env.staging
+.env.development
 
 # IDE
 .vscode/
@@ -74,3 +77,42 @@ coverage/
 
 # Local development
 localdata/
+
+# Protocol buffer generated files
+*.pb.go
+*_pb.js
+*_pb.ts
+*_pb.py
+*_pb.rs
+
+# I-VM generated artifacts
+ivm/gen/
+ivm/releases/
+ivm/COMPATIBILITY_REPORT.md
+ivm/INTEGRATION_TEST_REPORT.md
+
+# Faucet build artifacts
+tooling/faucet/dist/
+tooling/faucet/coverage/
+tooling/faucet/*.tsbuildinfo
+
+# KV precompile generated files
+core/subnet-evm/precompile/contracts/kvstore/kvstore_abi.go
+core/subnet-evm/precompile/contracts/kvstore/*.abi
+
+# Test artifacts
+*.test.log
+benchmark_results.txt
+coverage.out
+coverage.html
+test-results.json
+
+# Release artifacts
+*.zip
+*.tar.gz
+*.sha256
+*.asc
+
+# Temporary build files
+.build/
+.cache/

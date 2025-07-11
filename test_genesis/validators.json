@@ -1,0 +1,72 @@
+[
+  {
+    "validator_id": 1,
+    "node_id": "NodeID-f52658796245c2c08950",
+    "staking_key": "4026b2770bfadd49b7f02e95ea3698b51c41c4251953a5574112de64a00b8f2f",
+    "staking_certificate": "ec57c8f56c828c662271f7bfa9e80be7ecc5ef6287b03591f48f6d5dee045b92",
+    "signing_key": "dc5074a5def61dbc335e23b138e38d74790f6e238a25115b15e363e9792c3e75",
+    "eth_address": "0x3348092c95abc21af68867c9ab4e58205f9432d2",
+    "avax_address": "X-local7bfbc8cb738f4d72ee7e39339f8e79b812c114d1",
+    "initial_balance": 10000,
+    "stake_amount": 2000,
+    "delegation_fee": 2.0,
+    "start_time": 1752009158,
+    "end_time": 1783545158
+  },
+  {
+    "validator_id": 2,
+    "node_id": "NodeID-ae4f1162dbe716cffd29",
+    "staking_key": "f776e698f906b0d11775630c2a3d456957fdea02afd57abdcfc84934e8f5b9ed",
+    "staking_certificate": "79008e02cd6bc7d72b2007c6fd2ecca6088c8f28772458595ccb8fffc14af00e",
+    "signing_key": "e0d228d6f513f6ffe948cbc1cef2dd6f7f04a4e004e3b3ed06e57b788f2d9579",
+    "eth_address": "0x5c9e505fca4900c7f0a8ed6ed7410b56b1a35eda",
+    "avax_address": "X-local79e2db9aee422dc08435de36945dee530456e3a0",
+    "initial_balance": 10000,
+    "stake_amount": 2000,
+    "delegation_fee": 2.0,
+    "start_time": 1752009158,
+    "end_time": 1783545158
+  },
+  {
+    "validator_id": 3,
+    "node_id": "NodeID-095eeb5415fc7017f9aa",
+    "staking_key": "9eb4bfd3be6d0e94db25394490c8ad5cbf79b4e0e90c8066468142c0632f882c",
+    "staking_certificate": "5cdce30cf8a80c33b20579cbb9ecdc39fab11aae046a14e5c87d7cd2205fc7b4",
+    "signing_key": "4a614ac5cfc18d0e2fb75a0b774f655ffc9ec7b3e98cc24b1bd85ca6a138a6e5",
+    "eth_address": "0x81cb5771a41c135046bffe723f2c839c8f272cf6",
+    "avax_address": "X-locale373d8b80cd24c57067a7841eeee829ff06e03bb",
+    "initial_balance": 10000,
+    "stake_amount": 2000,
+    "delegation_fee": 2.0,
+    "start_time": 1752009158,
+    "end_time": 1783545158
+  },
+  {
+    "validator_id": 4,
+    "node_id": "NodeID-ecd383e232c00f5b2775",
+    "staking_key": "69d612092c64607b59027de10d540667dbf3f7eee06e0977a2b6f6b806cc37e1",
+    "staking_certificate": "89a6e62f74e374949f960dcb117ae5d4eaf960de5e3aa273efa3950e108a3c85",
+    "signing_key": "913529913d70c6d7ddabf0dc76dfaca0db8d28fda6b7250e82262721dbdc12ac",
+    "eth_address": "0x0d0cb2bac5e271aa63f57c1ea99f222c506550ff",
+    "avax_address": "X-local473c29e8890c150dadc7dd9b654c86f90fd07c4d",
+    "initial_balance": 10000,
+    "stake_amount": 2000,
+    "delegation_fee": 2.0,
+    "start_time": 1752009158,
+    "end_time": 1783545158
+  },
+  {
+    "validator_id": 5,
+    "node_id": "NodeID-e6dbe9fc66fcf9a83b13",
+    "staking_key": "0a6c8085bafe0170a530b2b226f783ed9579553e8abad9ab1f2248b0ed806bd4",
+    "staking_certificate": "6ea82c93c9b30e82098cdb2e8fb967e93166d3fd1ff4cb10283a12a97cde971f",
+    "signing_key": "c027c920a6c2ada8b3be9669afd102a1b0ea6e8469b96a8d201447478a4c017b",
+    "eth_address": "0x4c7eafd656e1abf4cbab6d67f04d8e74bc9f9030",
+    "avax_address": "X-local4a8c22083ba5f94b0a582d90d747e0bd76537663",
+    "initial_balance": 10000,
+    "stake_amount": 2000,
+    "delegation_fee": 2.0,
+    "start_time": 1752009158,
+    "end_time": 1783545158
+  }
+]

@@ -1,0 +1,270 @@
+groups:
+  # SuperNet KV Precompile Performance Alerts
+  - name: supernet_kv_performance
+    interval: 30s
+    rules:
+      # Alert if TPS < 150 for > 30 seconds
+      - alert: LowTPS
+        expr: rate(precompile_kvstore_total_operations[1m]) * 60 < 150
+        for: 30s
+        labels:
+          severity: warning
+          service: supernet-kv
+          component: precompile
+        annotations:
+          summary: "SuperNet KV TPS below threshold"
+          description: "KV precompile TPS ({{ $value | printf \"%.2f\" }}) has been below 150 for more than 30 seconds"
+          runbook_url: "https://docs.supernet.io/runbooks/low-tps"
+          dashboard_url: "http://localhost:3001/d/supernet-kv/supernet-kv-dashboard"
+
+      # Alert if TPS < 100 for > 1 minute (critical)
+      - alert: CriticalLowTPS
+        expr: rate(precompile_kvstore_total_operations[1m]) * 60 < 100
+        for: 1m
+        labels:
+          severity: critical
+          service: supernet-kv
+          component: precompile
+        annotations:
+          summary: "SuperNet KV TPS critically low"
+          description: "KV precompile TPS ({{ $value | printf \"%.2f\" }}) has been below 100 for more than 1 minute"
+          runbook_url: "https://docs.supernet.io/runbooks/critical-low-tps"
+
+      # Alert if error rate ≥ 5%
+      - alert: HighErrorRate
+        expr: |
+          (
+            rate(precompile_kvstore_failed_operations[5m]) /
+            rate(precompile_kvstore_total_operations[5m])
+          ) * 100 >= 5
+        for: 1m
+        labels:
+          severity: critical
+          service: supernet-kv
+          component: precompile
+        annotations:
+          summary: "SuperNet KV high error rate"
+          description: "KV precompile error rate ({{ $value | printf \"%.2f\" }}%) has been ≥ 5% for more than 1 minute"
+          runbook_url: "https://docs.supernet.io/runbooks/high-error-rate"
+
+      # Alert if average latency > 1000ms
+      - alert: HighLatency
+        expr: histogram_quantile(0.95, rate(precompile_kvstore_execution_time_bucket[5m])) > 1000
+        for: 2m
+        labels:
+          severity: warning
+          service: supernet-kv
+          component: precompile
+        annotations:
+          summary: "SuperNet KV high latency"
+          description: "KV precompile P95 latency ({{ $value | printf \"%.2f\" }}ms) has been > 1000ms for more than 2 minutes"
+
+  # SuperNet Validator Health Alerts
+  - name: supernet_validator_health
+    interval: 30s
+    rules:
+      # Alert if validator is down
+      - alert: ValidatorDown
+        expr: up{job="avalanchego"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: supernet-validator
+          component: avalanchego
+        annotations:
+          summary: "SuperNet validator is down"
+          description: "Validator {{ $labels.instance }} has been down for more than 1 minute"
+          runbook_url: "https://docs.supernet.io/runbooks/validator-down"
+
+      # Alert if validator is unhealthy
+      - alert: ValidatorUnhealthy
+        expr: avalanchego_health_status != 1
+        for: 2m
+        labels:
+          severity: warning
+          service: supernet-validator
+          component: avalanchego
+        annotations:
+          summary: "SuperNet validator unhealthy"
+          description: "Validator {{ $labels.instance }} health status is unhealthy for more than 2 minutes"
+
+      # Alert if validator memory usage > 80%
+      - alert: ValidatorHighMemory
+        expr: (process_resident_memory_bytes / node_memory_MemTotal_bytes) * 100 > 80
+        for: 5m
+        labels:
+          severity: warning
+          service: supernet-validator
+          component: system
+        annotations:
+          summary: "SuperNet validator high memory usage"
+          description: "Validator {{ $labels.instance }} memory usage ({{ $value | printf \"%.2f\" }}%) has been > 80% for more than 5 minutes"
+
+      # Alert if validator CPU usage > 90%
+      - alert: ValidatorHighCPU
+        expr: 100 - (avg by(instance) (irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 90
+        for: 5m
+        labels:
+          severity: warning
+          service: supernet-validator
+          component: system
+        annotations:
+          summary: "SuperNet validator high CPU usage"
+          description: "Validator {{ $labels.instance }} CPU usage ({{ $value | printf \"%.2f\" }}%) has been > 90% for more than 5 minutes"
+
+  # SuperNet Network Alerts
+  - name: supernet_network
+    interval: 30s
+    rules:
+      # Alert if network partition detected
+      - alert: NetworkPartition
+        expr: avalanchego_network_peers < 3
+        for: 1m
+        labels:
+          severity: critical
+          service: supernet-network
+          component: p2p
+        annotations:
+          summary: "SuperNet network partition detected"
+          description: "Validator {{ $labels.instance }} has fewer than 3 peers, indicating potential network partition"
+
+      # Alert if block production stopped
+      - alert: BlockProductionStopped
+        expr: increase(avalanchego_C_blocks_accepted_count[5m]) == 0
+        for: 2m
+        labels:
+          severity: critical
+          service: supernet-network
+          component: consensus
+        annotations:
+          summary: "SuperNet block production stopped"
+          description: "No blocks have been produced in the last 5 minutes on {{ $labels.instance }}"
+
+  # SuperNet Chaos Engineering Alerts
+  - name: supernet_chaos
+    interval: 30s
+    rules:
+      # Alert if chaos experiment fails
+      - alert: ChaosExperimentFailed
+        expr: chaos_experiments_failed_total > 0
+        for: 0s
+        labels:
+          severity: warning
+          service: supernet-chaos
+          component: chaos-mesh
+        annotations:
+          summary: "SuperNet chaos experiment failed"
+          description: "Chaos experiment {{ $labels.experiment_type }} failed on {{ $labels.instance }}"
+
+      # Alert if chaos controller is down
+      - alert: ChaosControllerDown
+        expr: up{job="chaos-controller"} == 0
+        for: 2m
+        labels:
+          severity: warning
+          service: supernet-chaos
+          component: controller
+        annotations:
+          summary: "SuperNet chaos controller is down"
+          description: "Chaos controller has been down for more than 2 minutes"
+
+      # Alert if system doesn't recover after chaos
+      - alert: SlowRecoveryAfterChaos
+        expr: |
+          (
+            time() - chaos_experiment_end_time > 300
+          ) and (
+            rate(precompile_kvstore_total_operations[1m]) * 60 < 200
+          )
+        for: 1m
+        labels:
+          severity: warning
+          service: supernet-recovery
+          component: chaos
+        annotations:
+          summary: "SuperNet slow recovery after chaos"
+          description: "System TPS has not recovered to normal levels 5 minutes after chaos experiment ended"
+
+  # SuperNet Infrastructure Alerts
+  - name: supernet_infrastructure
+    interval: 30s
+    rules:
+      # Alert if Prometheus is down
+      - alert: PrometheusDown
+        expr: up{job="prometheus"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: supernet-monitoring
+          component: prometheus
+        annotations:
+          summary: "Prometheus is down"
+          description: "Prometheus monitoring system has been down for more than 1 minute"
+
+      # Alert if Grafana is down
+      - alert: GrafanaDown
+        expr: up{job="grafana"} == 0
+        for: 2m
+        labels:
+          severity: warning
+          service: supernet-monitoring
+          component: grafana
+        annotations:
+          summary: "Grafana is down"
+          description: "Grafana dashboard system has been down for more than 2 minutes"
+
+      # Alert if faucet is down
+      - alert: FaucetDown
+        expr: up{job="faucet"} == 0
+        for: 1m
+        labels:
+          severity: warning
+          service: supernet-faucet
+          component: api
+        annotations:
+          summary: "SuperNet faucet is down"
+          description: "Faucet service has been down for more than 1 minute"
+
+      # Alert if faucet error rate > 10%
+      - alert: FaucetHighErrorRate
+        expr: |
+          (
+            rate(faucet_requests_failed_total[5m]) /
+            rate(faucet_requests_total[5m])
+          ) * 100 > 10
+        for: 2m
+        labels:
+          severity: warning
+          service: supernet-faucet
+          component: api
+        annotations:
+          summary: "SuperNet faucet high error rate"
+          description: "Faucet error rate ({{ $value | printf \"%.2f\" }}%) has been > 10% for more than 2 minutes"
+
+  # SuperNet Capacity Alerts
+  - name: supernet_capacity
+    interval: 1m
+    rules:
+      # Alert if disk usage > 85%
+      - alert: HighDiskUsage
+        expr: (node_filesystem_avail_bytes / node_filesystem_size_bytes) * 100 < 15
+        for: 5m
+        labels:
+          severity: warning
+          service: supernet-infrastructure
+          component: storage
+        annotations:
+          summary: "High disk usage"
+          description: "Disk usage on {{ $labels.instance }} is > 85% ({{ $value | printf \"%.2f\" }}% free)"
+
+      # Alert if load average > 4
+      - alert: HighLoadAverage
+        expr: node_load15 > 4
+        for: 5m
+        labels:
+          severity: warning
+          service: supernet-infrastructure
+          component: system
+        annotations:
+          summary: "High load average"
+          description: "15-minute load average on {{ $labels.instance }} is {{ $value | printf \"%.2f\" }}"

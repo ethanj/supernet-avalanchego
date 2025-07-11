@@ -1,0 +1,27 @@
+# SuperNet AWS DevNet Configuration
+# Copy this file to terraform.tfvars and customize as needed
+
+# Environment configuration
+environment = "devnet"
+region      = "us-west-2"
+
+# Instance configuration
+instance_type    = "t3.medium"
+validator_count  = 5
+
+# SSH key pair (must exist in AWS)
+key_name = "supernet-devnet"
+
+# Network access (restrict in production)
+allowed_cidr_blocks = [
+  "0.0.0.0/0"  # Allow all - CHANGE FOR PRODUCTION
+  # "YOUR_IP/32",  # Your specific IP
+  # "10.0.0.0/8",  # Private networks only
+]
+
+# Optional: Custom tags
+# additional_tags = {
+#   Owner       = "DevOps Team"
+#   Project     = "SuperNet Phase 1"
+#   CostCenter  = "Engineering"
+# }

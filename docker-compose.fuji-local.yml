@@ -1,0 +1,326 @@
+
+# SuperNet Local Fuji Equivalent
+# Complete multi-validator network simulation with all services
+# Equivalent to public Fuji deployment but at $0 cost
+
+services:
+  # === AVALANCHEGO VALIDATORS (5-node network) ===
+  validator-1:
+    image: avaplatform/avalanchego:v1.11.11
+    container_name: supernet-validator-1
+    ports:
+      - "9650:9650"  # Primary RPC endpoint
+      - "9651:9651"  # Staking port
+    volumes:
+      - ./localdata/validator-1:/root/.avalanchego
+      - ./genesis:/genesis:ro
+    environment:
+      - AVALANCHE_NETWORK_ID=99999
+      - AVALANCHE_HTTP_HOST=0.0.0.0
+      - AVALANCHE_HTTP_PORT=9650
+      - AVALANCHE_STAKING_PORT=9651
+    command: >
+      /avalanchego/build/avalanchego
+      --network-id=99999
+      --http-host=0.0.0.0
+      --http-port=9650
+      --staking-port=9651
+      --public-ip=validator-1
+      --db-dir=/root/.avalanchego/db
+      --log-level=info
+      --bootstrap-ips=
+      --genesis-file=/genesis/genesis.json
+    networks:
+      supernet-local:
+        aliases:
+          - rpc-alpha.supernet.local
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9650/ext/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  validator-2:
+    image: avaplatform/avalanchego:v1.11.11
+    container_name: supernet-validator-2
+    ports:
+      - "9652:9650"
+      - "9653:9651"
+    volumes:
+      - ./localdata/validator-2:/root/.avalanchego
+      - ./genesis:/genesis:ro
+    environment:
+      - AVALANCHE_NETWORK_ID=99999
+    command: >
+      /avalanchego/build/avalanchego
+      --network-id=99999
+      --http-host=0.0.0.0
+      --http-port=9650
+      --staking-port=9651
+      --public-ip=validator-2
+      --db-dir=/root/.avalanchego/db
+      --log-level=info
+      --bootstrap-ips=validator-1:9651
+      --genesis-file=/genesis/genesis.json
+    depends_on:
+      - validator-1
+    networks:
+      - supernet-local
+
+  validator-3:
+    image: avaplatform/avalanchego:v1.11.11
+    container_name: supernet-validator-3
+    ports:
+      - "9654:9650"
+      - "9655:9651"
+    volumes:
+      - ./localdata/validator-3:/root/.avalanchego
+      - ./genesis:/genesis:ro
+    environment:
+      - AVALANCHE_NETWORK_ID=99999
+    command: >
+      /avalanchego/build/avalanchego
+      --network-id=99999
+      --http-host=0.0.0.0
+      --http-port=9650
+      --staking-port=9651
+      --public-ip=validator-3
+      --db-dir=/root/.avalanchego/db
+      --log-level=info
+      --bootstrap-ips=validator-1:9651,validator-2:9651
+      --genesis-file=/genesis/genesis.json
+    depends_on:
+      - validator-1
+      - validator-2
+    networks:
+      - supernet-local
+
+  validator-4:
+    image: avaplatform/avalanchego:v1.11.11
+    container_name: supernet-validator-4
+    ports:
+      - "9656:9650"
+      - "9657:9651"
+    volumes:
+      - ./localdata/validator-4:/root/.avalanchego
+      - ./genesis:/genesis:ro
+    environment:
+      - AVALANCHE_NETWORK_ID=99999
+    command: >
+      /avalanchego/build/avalanchego
+      --network-id=99999
+      --http-host=0.0.0.0
+      --http-port=9650
+      --staking-port=9651
+      --public-ip=validator-4
+      --db-dir=/root/.avalanchego/db
+      --log-level=info
+      --bootstrap-ips=validator-1:9651,validator-2:9651,validator-3:9651
+      --genesis-file=/genesis/genesis.json
+    depends_on:
+      - validator-1
+      - validator-2
+      - validator-3
+    networks:
+      - supernet-local
+
+  validator-5:
+    image: avaplatform/avalanchego:v1.11.11
+    container_name: supernet-validator-5
+    ports:
+      - "9658:9650"
+      - "9659:9651"
+    volumes:
+      - ./localdata/validator-5:/root/.avalanchego
+      - ./genesis:/genesis:ro
+    environment:
+      - AVALANCHE_NETWORK_ID=99999
+    command: >
+      /avalanchego/build/avalanchego
+      --network-id=99999
+      --http-host=0.0.0.0
+      --http-port=9650
+      --staking-port=9651
+      --public-ip=validator-5
+      --db-dir=/root/.avalanchego/db
+      --log-level=info
+      --bootstrap-ips=validator-1:9651,validator-2:9651,validator-3:9651,validator-4:9651
+      --genesis-file=/genesis/genesis.json
+    depends_on:
+      - validator-1
+      - validator-2
+      - validator-3
+      - validator-4
+    networks:
+      - supernet-local
+
+  # === SUPERNET FAUCET ===
+  faucet:
+    build:
+      context: ./tooling/faucet
+      dockerfile: Dockerfile
+    container_name: supernet-faucet
+    ports:
+      - "3001:3000"
+    environment:
+      - NODE_ENV=local-fuji
+      - RPC_URL=http://validator-1:9650/ext/bc/C/rpc
+      - CHAIN_ID=99999
+      - FAUCET_PRIVATE_KEY=${FAUCET_PRIVATE_KEY}
+      - RATE_LIMIT_WINDOW=900000
+      - RATE_LIMIT_MAX_REQUESTS=5
+      - FAUCET_AMOUNT=10000000000000000000
+    depends_on:
+      - validator-1
+      - validator-2
+      - validator-3
+    networks:
+      supernet-local:
+        aliases:
+          - faucet.supernet.local
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # === BLOCKSCOUT EXPLORER ===
+  explorer-postgres:
+    image: postgres:15
+    container_name: supernet-explorer-db
+    environment:
+      POSTGRES_DB: blockscout
+      POSTGRES_USER: blockscout
+      POSTGRES_PASSWORD: ceWb1MeLBEeOIfk65gU8EjF8
+      POSTGRES_INITDB_ARGS: "-E UTF8 --locale=C"
+    volumes:
+      - explorer-db-data:/var/lib/postgresql/data
+    networks:
+      - supernet-local
+
+  explorer:
+    image: blockscout/blockscout:v6.8.1
+    container_name: supernet-explorer
+    ports:
+      - "4000:4000"
+    environment:
+      # Database Configuration
+      - DATABASE_URL=postgresql://blockscout:ceWb1MeLBEeOIfk65gU8EjF8@explorer-postgres:5432/blockscout
+      - ECTO_USE_SSL=false
+
+      # Ethereum JSON RPC Configuration
+      - ETHEREUM_JSONRPC_VARIANT=geth
+      - ETHEREUM_JSONRPC_HTTP_URL=http://validator-1:9650/ext/bc/C/rpc
+      - ETHEREUM_JSONRPC_WS_URL=ws://validator-1:9650/ext/bc/C/ws
+
+      # Network Configuration
+      - NETWORK=SuperNet Local Fuji
+      - SUBNETWORK=SuperNet Testnet
+      - CHAIN_ID=99999
+      - COIN=SUPER
+      - COIN_NAME=SuperNet Token
+
+      # UI Configuration
+      - LOGO=/images/supernet_logo.svg
+      - LOGO_FOOTER=/images/supernet_logo_footer.svg
+
+      # Features
+      - SHOW_TESTNET_LABEL=true
+      - ENABLE_TXS_STATS=true
+      - SHOW_PRICE_CHART=false
+      - SHOW_ADDRESS_MARKETCAP_PERCENTAGE=false
+
+      # KV Precompile Configuration
+      - PRECOMPILE_KV_ADDRESS=0x0300000000000000000000000000000000000000
+      - ENABLE_PRECOMPILE_TAB=true
+    volumes:
+      - ./compose/blockscout/logos:/opt/app/priv/static/images:ro
+      - ./compose/blockscout/custom.css:/opt/app/priv/static/css/custom.css:ro
+    depends_on:
+      - explorer-postgres
+      - validator-1
+      - validator-2
+      - validator-3
+    networks:
+      supernet-local:
+        aliases:
+          - explorer.supernet.local
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4000/api/v1/health"]
+      interval: 60s
+      timeout: 30s
+      retries: 5
+
+  # === NGINX REVERSE PROXY (Simulates Public Load Balancer) ===
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: supernet-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./configs/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./configs/nginx/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - validator-1
+      - faucet
+      - explorer
+    networks:
+      supernet-local:
+        aliases:
+          - supernet.local
+          - api.supernet.local
+
+  # === GRAFANA MONITORING ===
+  grafana:
+    image: grafana/grafana:10.2.3
+    container_name: supernet-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=supernet123
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - ./ops/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./ops/grafana/kv_dashboard.json:/var/lib/grafana/dashboards/kv_dashboard.json:ro
+      - grafana-data:/var/lib/grafana
+    networks:
+      supernet-local:
+        aliases:
+          - monitoring.supernet.local
+
+  # === PROMETHEUS METRICS ===
+  prometheus:
+    image: prom/prometheus:v2.48.1
+    container_name: supernet-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./ops/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+    networks:
+      - supernet-local
+
+# === NETWORKS ===
+networks:
+  supernet-local:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/24
+
+# === VOLUMES ===
+volumes:
+  explorer-db-data:
+    driver: local
+  grafana-data:
+    driver: local
+  prometheus-data:
+    driver: local

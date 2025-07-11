@@ -1,0 +1,222 @@
+global:
+  # Global configuration
+  smtp_smarthost: 'localhost:587'
+  smtp_from: 'alerts@supernet.io'
+  slack_api_url: 'https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK'
+
+# Templates for alert formatting
+templates:
+  - '/etc/alertmanager/templates/*.tmpl'
+
+# Routing configuration
+route:
+  group_by: ['alertname', 'cluster', 'service']
+  group_wait: 10s
+  group_interval: 10s
+  repeat_interval: 1h
+  receiver: 'default'
+  routes:
+    # High priority alerts go to pager duty
+    - match:
+        severity: critical
+      receiver: 'pagerduty-critical'
+      group_wait: 0s
+      repeat_interval: 5m
+    
+    # TPS alerts go to Slack
+    - match:
+        alertname: LowTPS
+      receiver: 'slack-supernet-ops'
+      group_wait: 30s
+      repeat_interval: 15m
+    
+    # Chaos experiment alerts
+    - match:
+        alertname: ChaosExperimentFailed
+      receiver: 'slack-supernet-ops'
+      group_wait: 10s
+      repeat_interval: 30m
+    
+    # Validator down alerts
+    - match:
+        alertname: ValidatorDown
+      receiver: 'slack-supernet-ops'
+      group_wait: 5s
+      repeat_interval: 10m
+    
+    # High error rate alerts (≥ 5%)
+    - match:
+        alertname: HighErrorRate
+      receiver: 'pagerduty-critical'
+      group_wait: 0s
+      repeat_interval: 5m
+
+# Alert receivers
+receivers:
+  # Default receiver
+  - name: 'default'
+    slack_configs:
+      - api_url: 'https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK'
+        channel: '#supernet-alerts'
+        title: 'SuperNet Alert'
+        text: |
+          {{ range .Alerts }}
+          *Alert:* {{ .Annotations.summary }}
+          *Description:* {{ .Annotations.description }}
+          *Severity:* {{ .Labels.severity }}
+          *Service:* {{ .Labels.service }}
+          {{ end }}
+
+  # Slack #supernet-ops channel
+  - name: 'slack-supernet-ops'
+    slack_configs:
+      - api_url: 'https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK'
+        channel: '#supernet-ops'
+        username: 'SuperNet Alertmanager'
+        icon_emoji: ':warning:'
+        title: 'SuperNet Operations Alert'
+        title_link: 'http://localhost:9090'
+        text: |
+          {{ if eq .Status "firing" }}🔥{{ else }}✅{{ end }} *{{ .GroupLabels.alertname }}*
+          
+          {{ range .Alerts }}
+          *Summary:* {{ .Annotations.summary }}
+          *Description:* {{ .Annotations.description }}
+          *Severity:* {{ .Labels.severity }}
+          *Service:* {{ .Labels.service }}
+          *Instance:* {{ .Labels.instance }}
+          *Started:* {{ .StartsAt.Format "2006-01-02 15:04:05 UTC" }}
+          {{ if .EndsAt }}*Ended:* {{ .EndsAt.Format "2006-01-02 15:04:05 UTC" }}{{ end }}
+          {{ end }}
+          
+          <http://localhost:9090|View in Prometheus> | <http://localhost:3001|View in Grafana>
+        actions:
+          - type: button
+            text: 'View Prometheus'
+            url: 'http://localhost:9090'
+          - type: button
+            text: 'View Grafana'
+            url: 'http://localhost:3001'
+          - type: button
+            text: 'Silence Alert'
+            url: 'http://localhost:9093'
+
+  # PagerDuty for critical alerts
+  - name: 'pagerduty-critical'
+    pagerduty_configs:
+      - routing_key: 'YOUR_PAGERDUTY_INTEGRATION_KEY'
+        description: 'SuperNet Critical Alert: {{ .GroupLabels.alertname }}'
+        details:
+          summary: '{{ range .Alerts }}{{ .Annotations.summary }}{{ end }}'
+          description: '{{ range .Alerts }}{{ .Annotations.description }}{{ end }}'
+          severity: '{{ range .Alerts }}{{ .Labels.severity }}{{ end }}'
+          service: '{{ range .Alerts }}{{ .Labels.service }}{{ end }}'
+          instance: '{{ range .Alerts }}{{ .Labels.instance }}{{ end }}'
+          prometheus_url: 'http://localhost:9090'
+          grafana_url: 'http://localhost:3001'
+        links:
+          - href: 'http://localhost:9090'
+            text: 'View in Prometheus'
+          - href: 'http://localhost:3001'
+            text: 'View in Grafana'
+    # Fallback to Slack if PagerDuty fails
+    slack_configs:
+      - api_url: 'https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK'
+        channel: '#supernet-critical'
+        username: 'SuperNet Critical Alert'
+        icon_emoji: ':rotating_light:'
+        title: '🚨 CRITICAL ALERT: {{ .GroupLabels.alertname }}'
+        text: |
+          *CRITICAL ALERT REQUIRES IMMEDIATE ATTENTION*
+          
+          {{ range .Alerts }}
+          *Summary:* {{ .Annotations.summary }}
+          *Description:* {{ .Annotations.description }}
+          *Severity:* {{ .Labels.severity }}
+          *Service:* {{ .Labels.service }}
+          *Instance:* {{ .Labels.instance }}
+          *Started:* {{ .StartsAt.Format "2006-01-02 15:04:05 UTC" }}
+          {{ end }}
+          
+          @channel Please investigate immediately!
+
+  # Email notifications
+  - name: 'email-ops'
+    email_configs:
+      - to: 'ops@supernet.io'
+        from: 'alerts@supernet.io'
+        subject: 'SuperNet Alert: {{ .GroupLabels.alertname }}'
+        html: |
+          <h2>SuperNet Alert: {{ .GroupLabels.alertname }}</h2>
+          <table border="1" cellpadding="5" cellspacing="0">
+            <tr><th>Alert</th><th>Summary</th><th>Description</th><th>Severity</th><th>Service</th><th>Started</th></tr>
+            {{ range .Alerts }}
+            <tr>
+              <td>{{ .Labels.alertname }}</td>
+              <td>{{ .Annotations.summary }}</td>
+              <td>{{ .Annotations.description }}</td>
+              <td>{{ .Labels.severity }}</td>
+              <td>{{ .Labels.service }}</td>
+              <td>{{ .StartsAt.Format "2006-01-02 15:04:05 UTC" }}</td>
+            </tr>
+            {{ end }}
+          </table>
+          <p>
+            <a href="http://localhost:9090">View in Prometheus</a> |
+            <a href="http://localhost:3001">View in Grafana</a> |
+            <a href="http://localhost:9093">Manage Alerts</a>
+          </p>
+
+# Inhibition rules
+inhibit_rules:
+  # Inhibit low TPS alerts if validator is down
+  - source_match:
+      alertname: ValidatorDown
+    target_match:
+      alertname: LowTPS
+    equal: ['instance']
+  
+  # Inhibit chaos experiment alerts if system is in maintenance
+  - source_match:
+      alertname: MaintenanceMode
+    target_match_re:
+      alertname: 'Chaos.*'
+
+# Silence configuration
+silences:
+  # Example: Silence chaos experiment alerts during maintenance
+  - matchers:
+      - name: alertname
+        value: ChaosExperimentFailed
+        isRegex: false
+    startsAt: "2024-01-01T00:00:00Z"
+    endsAt: "2024-01-01T01:00:00Z"
+    createdBy: "maintenance"
+    comment: "Scheduled maintenance window"
+
+# Global settings
+global:
+  # How long to wait before sending a notification again if it has already
+  # been sent successfully for an alert
+  repeat_interval: 12h
+  
+  # How long to wait before sending a notification for a group of alerts
+  group_wait: 30s
+  
+  # How long to wait before sending an updated notification for a group
+  group_interval: 5m
+
+# Configuration for notification rate limiting
+time_intervals:
+  - name: business_hours
+    time_intervals:
+      - times:
+          - start_time: '09:00'
+            end_time: '17:00'
+        weekdays: ['monday:friday']
+        location: 'UTC'
+  
+  - name: weekends
+    time_intervals:
+      - weekdays: ['saturday', 'sunday']
+        location: 'UTC'

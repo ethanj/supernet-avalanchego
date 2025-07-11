@@ -1,0 +1,156 @@
+- name: blockscout
+  kind: postgres
+  configuration:
+    connection_info:
+      database_url:
+        from_env: HASURA_GRAPHQL_DATABASE_URL
+      isolation_level: read-committed
+      pool_settings:
+        connection_lifetime: 600
+        idle_timeout: 180
+        max_connections: 50
+        pool_timeout: 360
+        retries: 1
+      use_prepared_statements: true
+  tables:
+    # Core blockchain tables
+    - table:
+        name: blocks
+        schema: public
+      configuration:
+        column_config:
+          hash:
+            custom_name: blockHash
+          number:
+            custom_name: blockNumber
+          timestamp:
+            custom_name: blockTimestamp
+        custom_column_names:
+          hash: blockHash
+          number: blockNumber
+          timestamp: blockTimestamp
+        custom_name: blocks
+        custom_root_fields:
+          select: blocks
+          select_by_pk: block
+          select_aggregate: blocksAggregate
+      select_permissions:
+        - role: anonymous
+          permission:
+            columns: "*"
+            filter: {}
+            limit: 1000
+    
+    - table:
+        name: transactions
+        schema: public
+      configuration:
+        column_config:
+          hash:
+            custom_name: txHash
+          block_number:
+            custom_name: blockNumber
+          from_address_hash:
+            custom_name: fromAddress
+          to_address_hash:
+            custom_name: toAddress
+          gas_used:
+            custom_name: gasUsed
+          gas_price:
+            custom_name: gasPrice
+        custom_name: transactions
+        custom_root_fields:
+          select: transactions
+          select_by_pk: transaction
+          select_aggregate: transactionsAggregate
+      select_permissions:
+        - role: anonymous
+          permission:
+            columns: "*"
+            filter: {}
+            limit: 1000
+    
+    - table:
+        name: addresses
+        schema: public
+      configuration:
+        column_config:
+          hash:
+            custom_name: address
+          fetched_coin_balance:
+            custom_name: balance
+          transactions_count:
+            custom_name: txCount
+        custom_name: addresses
+        custom_root_fields:
+          select: addresses
+          select_by_pk: address
+          select_aggregate: addressesAggregate
+      select_permissions:
+        - role: anonymous
+          permission:
+            columns: "*"
+            filter: {}
+            limit: 1000
+    
+    # KV Precompile specific tables
+    - table:
+        name: logs
+        schema: public
+      configuration:
+        column_config:
+          address_hash:
+            custom_name: contractAddress
+          transaction_hash:
+            custom_name: txHash
+          block_number:
+            custom_name: blockNumber
+          first_topic:
+            custom_name: topic0
+          second_topic:
+            custom_name: topic1
+          third_topic:
+            custom_name: topic2
+          fourth_topic:
+            custom_name: topic3
+        custom_name: logs
+        custom_root_fields:
+          select: logs
+          select_by_pk: log
+          select_aggregate: logsAggregate
+      select_permissions:
+        - role: anonymous
+          permission:
+            columns: "*"
+            filter: {}
+            limit: 1000
+    
+    - table:
+        name: token_transfers
+        schema: public
+      configuration:
+        custom_name: tokenTransfers
+        custom_root_fields:
+          select: tokenTransfers
+          select_by_pk: tokenTransfer
+          select_aggregate: tokenTransfersAggregate
+      select_permissions:
+        - role: anonymous
+          permission:
+            columns: "*"
+            filter: {}
+            limit: 1000
+
+  # Custom functions for KV operations
+  functions:
+    - function:
+        name: kv_operations
+        schema: public
+      configuration:
+        custom_name: kvOperations
+    
+    - function:
+        name: kv_stats
+        schema: public
+      configuration:
+        custom_name: kvStats

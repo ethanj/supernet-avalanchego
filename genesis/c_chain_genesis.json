@@ -1,0 +1,68 @@
+{
+  "config": {
+    "chainId": 99999,
+    "homesteadBlock": 0,
+    "eip150Block": 0,
+    "eip150Hash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "eip155Block": 0,
+    "eip158Block": 0,
+    "byzantiumBlock": 0,
+    "constantinopleBlock": 0,
+    "petersburgBlock": 0,
+    "istanbulBlock": 0,
+    "muirGlacierBlock": 0,
+    "subnetEVMTimestamp": 0,
+    "feeConfig": {
+      "gasLimit": 15000000,
+      "targetBlockRate": 2,
+      "minBaseFee": 25000000000,
+      "targetGas": 15000000,
+      "baseFeeChangeDenominator": 36,
+      "minBlockGasCost": 0,
+      "maxBlockGasCost": 1000000,
+      "blockGasCostStep": 200000
+    },
+    "genesisPrecompiles": {
+      "0x0300000000000000000000000000000000000000": {
+        "blockTimestamp": 0,
+        "disable": false,
+        "gasSchedule": {
+          "set": 20000,
+          "get": 5000,
+          "delete": 15000,
+          "exists": 3000,
+          "keys": 10000
+        }
+      }
+    }
+  },
+  "nonce": "0x0",
+  "timestamp": "0x686f5237",
+  "extraData": "0x00",
+  "gasLimit": "0xe4e1c0",
+  "difficulty": "0x0",
+  "mixHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+  "coinbase": "0x0000000000000000000000000000000000000000",
+  "alloc": {
+    "0xa8f596963196dc5ce5b570db1ede72b9b8e8a8fd": {
+      "balance": "0x21e19e0c9bab2400000"
+    },
+    "0x7d44d0da5c738f17185d9df267fba8ad761e4ee0": {
+      "balance": "0x21e19e0c9bab2400000"
+    },
+    "0x1dafb7f256bb162e156637ee3e41f1330257781e": {
+      "balance": "0x21e19e0c9bab2400000"
+    },
+    "0x2a99532de4e067a9442cc30f38f9c0cf8f599e7d": {
+      "balance": "0x21e19e0c9bab2400000"
+    },
+    "0x5caeacbf8fb05ed8a8809691985867e917470687": {
+      "balance": "0x21e19e0c9bab2400000"
+    }
+  },
+  "airdropHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+  "airdropAmount": null,
+  "number": "0x0",
+  "gasUsed": "0x0",
+  "parentHash": "0x0000000000000000000000000000000000000000000000000000000000000000"
+}

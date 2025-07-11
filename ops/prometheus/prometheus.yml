@@ -1,10 +1,12 @@
 global:
   scrape_interval: 15s
   evaluation_interval: 15s
+  external_labels:
+    cluster: 'supernet-localnet'
+    environment: 'development'
 
 rule_files:
-  # - "first_rules.yml"
-  # - "second_rules.yml"
+  - "rules/*.yml"
 
 scrape_configs:
   # Prometheus itself
@@ -68,6 +70,27 @@ scrape_configs:
   - job_name: 'node-exporter-4'
     static_configs:
       - targets: ['host.docker.internal:9104']
+
+  # Process exporters for each validator
+  - job_name: 'process-exporter-bootstrap'
+    static_configs:
+      - targets: ['host.docker.internal:9256']
+
+  - job_name: 'process-exporter-1'
+    static_configs:
+      - targets: ['host.docker.internal:9257']
+
+  - job_name: 'process-exporter-2'
+    static_configs:
+      - targets: ['host.docker.internal:9258']
+
+  - job_name: 'process-exporter-3'
+    static_configs:
+      - targets: ['host.docker.internal:9259']
+
+  - job_name: 'process-exporter-4'
+    static_configs:
+      - targets: ['host.docker.internal:9260']
 
   # Faucet service
   - job_name: 'faucet'

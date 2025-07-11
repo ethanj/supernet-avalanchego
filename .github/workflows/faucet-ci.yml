@@ -1,0 +1,302 @@
+name: Faucet CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, t2-tooling]
+    paths:
+      - 'tooling/faucet/**'
+      - '.github/workflows/faucet-ci.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tooling/faucet/**'
+      - '.github/workflows/faucet-ci.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}/supernet-faucet
+  NODE_VERSION: '20'
+  PNPM_VERSION: '8'
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Get pnpm store directory
+        shell: bash
+        run: |
+          echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
+
+      - name: Setup pnpm cache
+        uses: actions/cache@v3
+        with:
+          path: ${{ env.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-store-
+
+      - name: Install dependencies
+        run: |
+          cd tooling/faucet
+          pnpm install --frozen-lockfile
+
+      - name: Run linting
+        run: |
+          cd tooling/faucet
+          pnpm run lint
+
+      - name: Run type checking
+        run: |
+          cd tooling/faucet
+          pnpm run type-check
+
+      - name: Run tests
+        run: |
+          cd tooling/faucet
+          pnpm run test
+
+      - name: Build application
+        run: |
+          cd tooling/faucet
+          pnpm run build
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v3
+        with:
+          name: faucet-build
+          path: tooling/faucet/dist/
+          retention-days: 7
+
+  security-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Install dependencies
+        run: |
+          cd tooling/faucet
+          pnpm install --frozen-lockfile
+
+      - name: Run security audit
+        run: |
+          cd tooling/faucet
+          pnpm audit --audit-level moderate
+
+      - name: Run dependency vulnerability scan
+        uses: actions/dependency-review-action@v3
+        if: github.event_name == 'pull_request'
+
+  build-and-push:
+    runs-on: ubuntu-latest
+    needs: [lint-and-test, security-scan]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=sha,prefix={{branch}}-
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: tooling/faucet/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          platforms: linux/amd64,linux/arm64
+
+      - name: Generate SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+          format: spdx-json
+          output-file: faucet-sbom.spdx.json
+
+      - name: Upload SBOM
+        uses: actions/upload-artifact@v3
+        with:
+          name: faucet-sbom
+          path: faucet-sbom.spdx.json
+          retention-days: 30
+
+  integration-test:
+    runs-on: ubuntu-latest
+    needs: [build-and-push]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Start LocalNet (minimal)
+        run: |
+          # Start minimal LocalNet for integration testing
+          docker run -d --name test-avalanchego \
+            -p 9650:9650 \
+            avaplatform/avalanchego:latest \
+            --network-id=local \
+            --staking-enabled=false \
+            --snow-sample-size=1 \
+            --snow-quorum-size=1
+
+          # Wait for LocalNet to be ready
+          timeout 120 bash -c 'until curl -f http://localhost:9650/ext/health; do sleep 5; done'
+
+      - name: Test faucet integration
+        run: |
+          cd tooling/faucet
+          pnpm install --frozen-lockfile
+
+          # Set test environment variables
+          export RPC_URL=http://localhost:9650/ext/bc/C/rpc
+          export CHAIN_ID=43112
+          export PRIVATE_KEY=0x56289e99c94b6912bfc12adc093c9b51124f0dc54ac7a766b2bc5ccf558d8027
+
+          # Run integration tests
+          pnpm run test:integration
+
+      - name: Stop LocalNet
+        if: always()
+        run: |
+          docker stop test-avalanchego || true
+          docker rm test-avalanchego || true
+
+  update-compose:
+    runs-on: ubuntu-latest
+    needs: [build-and-push]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    timeout-minutes: 5
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Update Docker Compose files
+        run: |
+          # Get the new image tag
+          NEW_TAG="${{ github.sha }}"
+          IMAGE_WITH_TAG="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:main-${NEW_TAG:0:7}"
+
+          # Update compose files
+          sed -i "s|image: .*supernet-faucet.*|image: $IMAGE_WITH_TAG|g" compose/stack.yaml
+          sed -i "s|image: .*supernet-faucet.*|image: $IMAGE_WITH_TAG|g" compose/faucet.yaml
+
+          echo "Updated image tag to: $IMAGE_WITH_TAG"
+
+      - name: Commit updated compose files
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+
+          if git diff --quiet; then
+            echo "No changes to commit"
+          else
+            git add compose/stack.yaml compose/faucet.yaml
+            git commit -m "chore: update faucet image to ${{ github.sha }}"
+            git push
+          fi
+
+  notify:
+    runs-on: ubuntu-latest
+    needs: [lint-and-test, security-scan, build-and-push, integration-test, update-compose]
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Notify success
+        if: needs.build-and-push.result == 'success'
+        run: |
+          echo "🚀 Faucet CI/CD pipeline completed successfully!"
+          echo "📦 New image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:main-${{ github.sha }}"
+          echo "🔄 Compose files updated automatically"
+
+      - name: Notify failure
+        if: needs.build-and-push.result == 'failure' || needs.lint-and-test.result == 'failure'
+        run: |
+          echo "❌ Faucet CI/CD pipeline failed!"
+          echo "🔍 Check the logs for details"
+          exit 1

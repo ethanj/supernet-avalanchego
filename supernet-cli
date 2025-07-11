@@ -1,0 +1,339 @@
+#!/bin/bash
+
+# SuperNet Unified CLI
+# Single entry point for all SuperNet operations
+# Version: 1.0.0
+
+set -euo pipefail
+
+# Get script directory and project root
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$SCRIPT_DIR"
+
+# Source common library
+# shellcheck source=lib/supernet-common.sh
+source "$PROJECT_ROOT/lib/supernet-common.sh"
+
+# CLI configuration
+CLI_NAME="supernet-cli"
+CLI_VERSION="1.0.0"
+
+# =============================================================================
+# COMMAND MODULES
+# =============================================================================
+
+# Load command modules
+load_command_modules() {
+    local modules_dir="$PROJECT_ROOT/lib/cli"
+
+    if [[ -d "$modules_dir" ]]; then
+        for module in "$modules_dir"/*.sh; do
+            if [[ -f "$module" ]]; then
+                log_debug "Loading module: $(basename "$module")"
+                # shellcheck source=/dev/null
+                source "$module"
+            fi
+        done
+    fi
+}
+
+# =============================================================================
+# HELP SYSTEM
+# =============================================================================
+
+# Show main help
+show_help() {
+    print_supernet_banner
+
+    cat << EOF
+${WHITE}USAGE${NC}
+    $CLI_NAME <command> [subcommand] [options]
+
+${WHITE}COMMANDS${NC}
+    ${CYAN}infra${NC}       Infrastructure management
+    ${CYAN}test${NC}        Testing and validation
+    ${CYAN}release${NC}     Release management
+    ${CYAN}dev${NC}         Development support
+    ${CYAN}demo${NC}        Demo stack management
+
+${WHITE}GLOBAL OPTIONS${NC}
+    -h, --help      Show help information
+    -v, --version   Show version information
+    -q, --quiet     Reduce output verbosity
+    -d, --debug     Enable debug output
+    --no-color      Disable colored output
+
+${WHITE}EXAMPLES${NC}
+    $CLI_NAME infra start              # Start infrastructure
+    $CLI_NAME test performance         # Run performance tests
+    $CLI_NAME release create           # Create release
+    $CLI_NAME dev setup                # Setup development environment
+    $CLI_NAME demo start               # Start complete demo stack
+
+${WHITE}CONFIGURATION${NC}
+    Global config: ~/.supernet/config
+    Project config: ./config/defaults.conf
+    Environment variables: SUPERNET_*
+
+For detailed help on a command, use:
+    $CLI_NAME <command> --help
+
+EOF
+}
+
+# Show version information
+show_version() {
+    echo "$CLI_NAME version $CLI_VERSION"
+    echo "SuperNet version $SUPERNET_VERSION"
+    echo ""
+    echo "Built for SuperNet Phase 1"
+    echo "Repository: https://github.com/supernet-org/supernet-monorepo"
+}
+
+# =============================================================================
+# COMMAND ROUTING
+# =============================================================================
+
+# Route to infrastructure commands
+route_infra() {
+    local subcommand="${1:-}"
+    shift || true
+
+    case "$subcommand" in
+        start)
+            infra_start "$@"
+            ;;
+        stop)
+            infra_stop "$@"
+            ;;
+        restart)
+            infra_restart "$@"
+            ;;
+        status)
+            infra_status "$@"
+            ;;
+        health)
+            infra_health "$@"
+            ;;
+        blockscout)
+            infra_blockscout "$@"
+            ;;
+        logs)
+            infra_logs "$@"
+            ;;
+        clean)
+            infra_clean "$@"
+            ;;
+        --help|-h|help)
+            infra_help
+            ;;
+        "")
+            log_error "Missing subcommand for 'infra'"
+            echo "Use: $CLI_NAME infra --help"
+            exit 1
+            ;;
+        *)
+            log_error "Unknown infra subcommand: $subcommand"
+            echo "Use: $CLI_NAME infra --help"
+            exit 1
+            ;;
+    esac
+}
+
+# Route to test commands
+route_test() {
+    local subcommand="${1:-}"
+    shift || true
+
+    case "$subcommand" in
+        performance)
+            test_performance "$@"
+            ;;
+        chaos)
+            test_chaos "$@"
+            ;;
+        integration)
+            test_integration "$@"
+            ;;
+        smoke)
+            test_smoke "$@"
+            ;;
+        --help|-h|help)
+            test_help
+            ;;
+        "")
+            log_error "Missing subcommand for 'test'"
+            echo "Use: $CLI_NAME test --help"
+            exit 1
+            ;;
+        *)
+            log_error "Unknown test subcommand: $subcommand"
+            echo "Use: $CLI_NAME test --help"
+            exit 1
+            ;;
+    esac
+}
+
+# Route to release commands
+route_release() {
+    local subcommand="${1:-}"
+    shift || true
+
+    case "$subcommand" in
+        prepare)
+            release_prepare "$@"
+            ;;
+        create)
+            release_create "$@"
+            ;;
+        deploy)
+            release_deploy "$@"
+            ;;
+        --help|-h|help)
+            release_help
+            ;;
+        "")
+            log_error "Missing subcommand for 'release'"
+            echo "Use: $CLI_NAME release --help"
+            exit 1
+            ;;
+        *)
+            log_error "Unknown release subcommand: $subcommand"
+            echo "Use: $CLI_NAME release --help"
+            exit 1
+            ;;
+    esac
+}
+
+# Route to development commands
+route_dev() {
+    local subcommand="${1:-}"
+    shift || true
+
+    case "$subcommand" in
+        setup)
+            dev_setup "$@"
+            ;;
+        demo)
+            dev_demo "$@"
+            ;;
+        build)
+            dev_build "$@"
+            ;;
+        --help|-h|help)
+            dev_help
+            ;;
+        "")
+            log_error "Missing subcommand for 'dev'"
+            echo "Use: $CLI_NAME dev --help"
+            exit 1
+            ;;
+        *)
+            log_error "Unknown dev subcommand: $subcommand"
+            echo "Use: $CLI_NAME dev --help"
+            exit 1
+            ;;
+    esac
+}
+
+# =============================================================================
+# MAIN COMMAND PROCESSING
+# =============================================================================
+
+
+
+# Main function
+main() {
+    # Process global options and get remaining args
+    local args=()
+
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            -q|--quiet)
+                export SUPERNET_LOG_LEVEL=$LOG_LEVEL_WARN
+                shift
+                ;;
+            -d|--debug)
+                export SUPERNET_LOG_LEVEL=$LOG_LEVEL_DEBUG
+                shift
+                ;;
+            --no-color)
+                # Disable colors
+                export RED=''
+                export GREEN=''
+                export YELLOW=''
+                export BLUE=''
+                export PURPLE=''
+                export CYAN=''
+                export WHITE=''
+                export NC=''
+                shift
+                ;;
+            -v|--version)
+                show_version
+                exit 0
+                ;;
+            -h|--help)
+                show_help
+                exit 0
+                ;;
+            -*)
+                log_error "Unknown global option: $1"
+                exit 1
+                ;;
+            *)
+                # Not a global option, collect remaining args
+                args+=("$@")
+                break
+                ;;
+        esac
+    done
+
+    # Load command modules
+    load_command_modules
+
+    # Get command from remaining args
+    local command="${args[0]:-}"
+    unset 'args[0]'
+
+    # Route to appropriate command handler
+    case "$command" in
+        infra|infrastructure)
+            route_infra "${args[@]}"
+            ;;
+        test|testing)
+            route_test "${args[@]}"
+            ;;
+        release|rel)
+            route_release "${args[@]}"
+            ;;
+        dev|development)
+            route_dev "${args[@]}"
+            ;;
+        demo)
+            demo_command "${args[@]}"
+            ;;
+        help|--help|-h)
+            show_help
+            ;;
+        version|--version|-v)
+            show_version
+            ;;
+        "")
+            log_error "No command specified"
+            echo ""
+            show_help
+            exit 1
+            ;;
+        *)
+            log_error "Unknown command: $command"
+            echo ""
+            echo "Available commands: infra, test, release, dev, demo"
+            echo "Use: $CLI_NAME --help for more information"
+            exit 1
+            ;;
+    esac
+}
+
+# Run main function with all arguments
+main "$@"

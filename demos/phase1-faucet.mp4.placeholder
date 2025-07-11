@@ -1,0 +1,54 @@
+# SuperNet Phase 1 Demo Video Placeholder
+
+This file serves as a placeholder for the MP4 video version of the SuperNet Phase 1 demo.
+
+## To Generate the Actual MP4
+
+1. **Install agg (asciinema gif generator)**:
+   ```bash
+   npm install -g @asciinema/agg
+   ```
+
+2. **Convert the asciinema recording to MP4**:
+   ```bash
+   agg demos/phase1-faucet.cast demos/phase1-faucet.mp4
+   ```
+
+3. **Alternative: Use asciinema-player for web**:
+   ```bash
+   npm install asciinema-player
+   # Then embed in HTML with asciinema-player
+   ```
+
+## Video Specifications
+
+- **Source**: demos/phase1-faucet.cast
+- **Duration**: ~60 seconds
+- **Resolution**: Based on terminal size (120x30 characters)
+- **Format**: MP4 (when generated)
+- **Content**: SuperNet Phase 1 faucet and explorer demo
+
+## Demo Content Summary
+
+The video demonstrates:
+1. One-click SuperNet stack deployment
+2. Faucet service interaction
+3. KV precompile operations
+4. Blockscout explorer features
+5. Performance benchmarking (≥250 TPS)
+6. Prometheus and Grafana monitoring
+
+## Usage
+
+Once generated, the MP4 can be:
+- Embedded in documentation
+- Shared on social media
+- Used in presentations
+- Included in marketing materials
+
+## File Location
+
+The generated MP4 should be placed at:
+`demos/phase1-faucet.mp4`
+
+Remove this placeholder file once the actual MP4 is generated.

@@ -1,0 +1,36 @@
+
+services:
+  localstack:
+    image: localstack/localstack:latest
+    container_name: supernet-localstack
+    hostname: localstack
+    ports:
+      - "127.0.0.1:4566:4566"
+      - "127.0.0.1:4510-4559:4510-4559"
+    environment:
+      - SERVICES=s3,ec2,iam,cloudwatch,logs,route53,elbv2,ssm
+      - DEBUG=1
+      - DOCKER_HOST=unix:///var/run/docker.sock
+      - LAMBDA_EXECUTOR=docker
+      - PERSISTENCE=1
+      - DATA_DIR=/var/lib/localstack
+      - TMPDIR=/var/lib/localstack/tmp
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock"
+      - "./localstack-data:/var/lib/localstack"
+    networks:
+      - supernet-localstack
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4566/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+networks:
+  supernet-localstack:
+    driver: bridge
+
+volumes:
+  localstack-data:
+    driver: local

@@ -1,0 +1,326 @@
+# SuperNet KV LocalNet Docker Compose Configuration
+# 5 AvalancheGo validators + Prometheus monitoring
+#
+# Usage:
+#   docker-compose -f compose/localnet.yaml up -d
+#   docker-compose -f compose/localnet.yaml down
+
+services:
+  # Validator Node 1 (Bootstrap Node)
+  avalanchego-1:
+    image: avaplatform/avalanchego:v1.13.2
+    container_name: supernet-validator-1
+    hostname: avalanchego-1
+    ports:
+      - "9650:9650"   # HTTP API
+      - "9651:9651"   # Staking
+    volumes:
+      - ${SUPERNET_GENESIS_DIR:-../genesis}:/genesis:ro
+      - avalanchego-1-data:/root/.avalanchego
+    environment:
+      - AVAGO_NETWORK_ID=${SUPERNET_NETWORK_ID:-local}
+      - AVAGO_HTTP_HOST=0.0.0.0
+      - AVAGO_HTTP_PORT=9650
+      - AVAGO_STAKING_PORT=9651
+      - AVAGO_PUBLIC_IP=${SUPERNET_PUBLIC_IP:-127.0.0.1}
+      - AVAGO_DB_DIR=/root/.avalanchego/db
+      - AVAGO_LOG_LEVEL=info
+      # - AVAGO_GENESIS_FILE=/genesis/genesis.json  # Not needed for --network-id=${SUPERNET_NETWORK_ID:-local}
+      # - AVAGO_CHAIN_CONFIG_DIR=/genesis  # Not needed for --network-id=${SUPERNET_NETWORK_ID:-local}
+      - AVAGO_API_METRICS_ENABLED=true
+      - AVAGO_BOOTSTRAP_IPS=
+      - AVAGO_BOOTSTRAP_IDS=
+    command: [
+      "/avalanchego/build/avalanchego",
+      "--network-id=${SUPERNET_NETWORK_ID:-local}",
+      "--http-host=0.0.0.0",
+      "--http-port=9650",
+      "--staking-port=9651",
+      "--public-ip=${SUPERNET_PUBLIC_IP:-127.0.0.1}",
+      "--db-dir=/root/.avalanchego/db",
+      "--log-level=info",
+      "--genesis-file=${SUPERNET_GENESIS_FILE:-/genesis/genesis.json}",
+      "--chain-config-dir=${SUPERNET_CHAIN_CONFIG_DIR:-/genesis}",
+      "--api-metrics-enabled=true",
+      "--snow-sample-size=3",
+      "--snow-quorum-size=2",
+      "--snow-commit-threshold=20"
+    ]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9650/ext/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - supernet-localnet
+    restart: unless-stopped
+
+  # Validator Node 2
+  avalanchego-2:
+    image: avaplatform/avalanchego:v1.13.2
+    container_name: supernet-validator-2
+    hostname: avalanchego-2
+    ports:
+      - "9652:9650"   # HTTP API
+      - "9653:9651"   # Staking
+    volumes:
+      # - ../genesis:/genesis:ro  # Not needed for --network-id=${SUPERNET_NETWORK_ID:-local}
+      - avalanchego-2-data:/root/.avalanchego
+    environment:
+      - AVAGO_NETWORK_ID=${SUPERNET_NETWORK_ID:-local}
+      - AVAGO_HTTP_HOST=0.0.0.0
+      - AVAGO_HTTP_PORT=9650
+      - AVAGO_STAKING_PORT=9651
+      - AVAGO_PUBLIC_IP=${SUPERNET_PUBLIC_IP:-127.0.0.1}
+      - AVAGO_DB_DIR=/root/.avalanchego/db
+      - AVAGO_LOG_LEVEL=info
+      # - AVAGO_GENESIS_FILE=/genesis/genesis.json  # Not needed for --network-id=${SUPERNET_NETWORK_ID:-local}
+      # - AVAGO_CHAIN_CONFIG_DIR=/genesis  # Not needed for --network-id=${SUPERNET_NETWORK_ID:-local}
+      - AVAGO_API_METRICS_ENABLED=true
+      - AVAGO_BOOTSTRAP_IPS=avalanchego-1:9651
+      - AVAGO_BOOTSTRAP_IDS=
+    command: [
+      "/avalanchego/build/avalanchego",
+      "--network-id=${SUPERNET_NETWORK_ID:-local}",
+      "--http-host=0.0.0.0",
+      "--http-port=9650",
+      "--staking-port=9651",
+      "--public-ip=${SUPERNET_PUBLIC_IP:-127.0.0.1}",
+      "--db-dir=/root/.avalanchego/db",
+      "--log-level=info",
+      # "--genesis-file=/genesis/genesis.json",  # Not needed for --network-id=${SUPERNET_NETWORK_ID:-local}
+      # "--chain-config-dir=/genesis",  # Not needed for --network-id=${SUPERNET_NETWORK_ID:-local}
+      "--api-metrics-enabled=true",
+      "--bootstrap-ips=avalanchego-1:9651",
+      "--snow-sample-size=3",
+      "--snow-quorum-size=2",
+      "--snow-commit-threshold=20"
+    ]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9650/ext/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - supernet-localnet
+    restart: unless-stopped
+    depends_on:
+      - avalanchego-1
+
+  # Validator Node 3
+  avalanchego-3:
+    image: avaplatform/avalanchego:v1.13.2
+    container_name: supernet-validator-3
+    hostname: avalanchego-3
+    ports:
+      - "9654:9650"   # HTTP API
+      - "9655:9651"   # Staking
+    volumes:
+      # - ../genesis:/genesis:ro  # Not needed for --network-id=${SUPERNET_NETWORK_ID:-local}
+      - avalanchego-3-data:/root/.avalanchego
+    environment:
+      - AVAGO_NETWORK_ID=${SUPERNET_NETWORK_ID:-local}
+      - AVAGO_HTTP_HOST=0.0.0.0
+      - AVAGO_HTTP_PORT=9650
+      - AVAGO_STAKING_PORT=9651
+      - AVAGO_PUBLIC_IP=${SUPERNET_PUBLIC_IP:-127.0.0.1}
+      - AVAGO_DB_DIR=/root/.avalanchego/db
+      - AVAGO_LOG_LEVEL=info
+      # - AVAGO_GENESIS_FILE=/genesis/genesis.json  # Not needed for --network-id=${SUPERNET_NETWORK_ID:-local}
+      # - AVAGO_CHAIN_CONFIG_DIR=/genesis  # Not needed for --network-id=${SUPERNET_NETWORK_ID:-local}
+      - AVAGO_API_METRICS_ENABLED=true
+      - AVAGO_BOOTSTRAP_IPS=avalanchego-1:9651,avalanchego-2:9651
+      - AVAGO_BOOTSTRAP_IDS=
+    command: [
+      "/avalanchego/build/avalanchego",
+      "--network-id=${SUPERNET_NETWORK_ID:-local}",
+      "--http-host=0.0.0.0",
+      "--http-port=9650",
+      "--staking-port=9651",
+      "--public-ip=${SUPERNET_PUBLIC_IP:-127.0.0.1}",
+      "--db-dir=/root/.avalanchego/db",
+      "--log-level=info",
+      # "--genesis-file=/genesis/genesis.json",  # Not needed for --network-id=${SUPERNET_NETWORK_ID:-local}
+      # "--chain-config-dir=/genesis",  # Not needed for --network-id=${SUPERNET_NETWORK_ID:-local}
+      "--api-metrics-enabled=true",
+      "--bootstrap-ips=avalanchego-1:9651,avalanchego-2:9651",
+      "--snow-sample-size=3",
+      "--snow-quorum-size=2",
+      "--snow-commit-threshold=20"
+    ]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9650/ext/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - supernet-localnet
+    restart: unless-stopped
+    depends_on:
+      - avalanchego-1
+      - avalanchego-2
+
+  # Validator Node 4
+  avalanchego-4:
+    image: avaplatform/avalanchego:v1.13.2
+    container_name: supernet-validator-4
+    hostname: avalanchego-4
+    ports:
+      - "9656:9650"   # HTTP API
+      - "9657:9651"   # Staking
+    volumes:
+      # - ../genesis:/genesis:ro  # Not needed for --network-id=${SUPERNET_NETWORK_ID:-local}
+      - avalanchego-4-data:/root/.avalanchego
+    environment:
+      - AVAGO_NETWORK_ID=${SUPERNET_NETWORK_ID:-local}
+      - AVAGO_HTTP_HOST=0.0.0.0
+      - AVAGO_HTTP_PORT=9650
+      - AVAGO_STAKING_PORT=9651
+      - AVAGO_PUBLIC_IP=${SUPERNET_PUBLIC_IP:-127.0.0.1}
+      - AVAGO_DB_DIR=/root/.avalanchego/db
+      - AVAGO_LOG_LEVEL=info
+      # - AVAGO_GENESIS_FILE=/genesis/genesis.json  # Not needed for --network-id=${SUPERNET_NETWORK_ID:-local}
+      # - AVAGO_CHAIN_CONFIG_DIR=/genesis  # Not needed for --network-id=${SUPERNET_NETWORK_ID:-local}
+      - AVAGO_API_METRICS_ENABLED=true
+      - AVAGO_BOOTSTRAP_IPS=avalanchego-1:9651,avalanchego-2:9651,avalanchego-3:9651
+      - AVAGO_BOOTSTRAP_IDS=
+    command: [
+      "/avalanchego/build/avalanchego",
+      "--network-id=${SUPERNET_NETWORK_ID:-local}",
+      "--http-host=0.0.0.0",
+      "--http-port=9650",
+      "--staking-port=9651",
+      "--public-ip=${SUPERNET_PUBLIC_IP:-127.0.0.1}",
+      "--db-dir=/root/.avalanchego/db",
+      "--log-level=info",
+      # "--genesis-file=/genesis/genesis.json",  # Not needed for --network-id=${SUPERNET_NETWORK_ID:-local}
+      # "--chain-config-dir=/genesis",  # Not needed for --network-id=${SUPERNET_NETWORK_ID:-local}
+      "--api-metrics-enabled=true",
+      "--bootstrap-ips=avalanchego-1:9651,avalanchego-2:9651,avalanchego-3:9651",
+      "--snow-sample-size=3",
+      "--snow-quorum-size=2",
+      "--snow-commit-threshold=20"
+    ]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9650/ext/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - supernet-localnet
+    restart: unless-stopped
+    depends_on:
+      - avalanchego-1
+      - avalanchego-2
+      - avalanchego-3
+
+  # Validator Node 5
+  avalanchego-5:
+    image: avaplatform/avalanchego:v1.13.2
+    container_name: supernet-validator-5
+    hostname: avalanchego-5
+    ports:
+      - "9658:9650"   # HTTP API
+      - "9659:9651"   # Staking
+    volumes:
+      # - ../genesis:/genesis:ro  # Not needed for --network-id=${SUPERNET_NETWORK_ID:-local}
+      - avalanchego-5-data:/root/.avalanchego
+    environment:
+      - AVAGO_NETWORK_ID=${SUPERNET_NETWORK_ID:-local}
+      - AVAGO_HTTP_HOST=0.0.0.0
+      - AVAGO_HTTP_PORT=9650
+      - AVAGO_STAKING_PORT=9651
+      - AVAGO_PUBLIC_IP=${SUPERNET_PUBLIC_IP:-127.0.0.1}
+      - AVAGO_DB_DIR=/root/.avalanchego/db
+      - AVAGO_LOG_LEVEL=info
+      # - AVAGO_GENESIS_FILE=/genesis/genesis.json  # Not needed for --network-id=${SUPERNET_NETWORK_ID:-local}
+      # - AVAGO_CHAIN_CONFIG_DIR=/genesis  # Not needed for --network-id=${SUPERNET_NETWORK_ID:-local}
+      - AVAGO_API_METRICS_ENABLED=true
+      - AVAGO_BOOTSTRAP_IPS=avalanchego-1:9651,avalanchego-2:9651,avalanchego-3:9651,avalanchego-4:9651
+      - AVAGO_BOOTSTRAP_IDS=
+    command: [
+      "/avalanchego/build/avalanchego",
+      "--network-id=${SUPERNET_NETWORK_ID:-local}",
+      "--http-host=0.0.0.0",
+      "--http-port=9650",
+      "--staking-port=9651",
+      "--public-ip=${SUPERNET_PUBLIC_IP:-127.0.0.1}",
+      "--db-dir=/root/.avalanchego/db",
+      "--log-level=info",
+      # "--genesis-file=/genesis/genesis.json",  # Not needed for --network-id=${SUPERNET_NETWORK_ID:-local}
+      # "--chain-config-dir=/genesis",  # Not needed for --network-id=${SUPERNET_NETWORK_ID:-local}
+      "--api-metrics-enabled=true",
+      "--bootstrap-ips=avalanchego-1:9651,avalanchego-2:9651,avalanchego-3:9651,avalanchego-4:9651",
+      "--snow-sample-size=3",
+      "--snow-quorum-size=2",
+      "--snow-commit-threshold=20"
+    ]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9650/ext/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - supernet-localnet
+    restart: unless-stopped
+    depends_on:
+      - avalanchego-1
+      - avalanchego-2
+      - avalanchego-3
+      - avalanchego-4
+
+  # Prometheus Monitoring
+  prometheus:
+    image: prom/prometheus:v2.45.0
+    container_name: supernet-prometheus
+    hostname: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+      - '--web.enable-admin-api'
+    networks:
+      - supernet-localnet
+    restart: unless-stopped
+    depends_on:
+      - avalanchego-1
+      - avalanchego-2
+      - avalanchego-3
+      - avalanchego-4
+      - avalanchego-5
+
+# Persistent volumes for validator data
+volumes:
+  avalanchego-1-data:
+    driver: local
+  avalanchego-2-data:
+    driver: local
+  avalanchego-3-data:
+    driver: local
+  avalanchego-4-data:
+    driver: local
+  avalanchego-5-data:
+    driver: local
+  prometheus-data:
+    driver: local
+
+# Network configuration
+networks:
+  supernet-localnet:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
