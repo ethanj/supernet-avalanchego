@@ -7,16 +7,34 @@
     "test:precompile": "node scripts/test_precompile_integration.js",
     "test:explorer": "node scripts/test_explorer_integration.js",
     "test:integration": "node scripts/test_end_to_end_integration.js",
+    "test:performance": "node scripts/test_performance.js",
+    "test:smart-contracts": "cd smart-contracts && npm test",
     "validate:genesis": "node scripts/validate_genesis.js",
     "generate:genesis": "node scripts/generate_genesis.js",
     "deploy:stack": "./scripts/deploy_and_test_complete_stack.sh",
-    "test": "npm run validate:genesis && npm run test:integration"
+    "deploy:contracts": "cd smart-contracts && npm run deploy:local",
+    "interact:contracts": "cd smart-contracts && npm run console",
+    "build:contracts": "cd smart-contracts && npm run compile",
+    "test:all": "npm run validate:genesis && npm run test:integration && npm run test:smart-contracts",
+    "setup:dev": "./scripts/setup_development_environment.sh",
+    "demo:prepare": "./scripts/prepare_demo_environment.sh",
+    "demo:run": "./scripts/run_demo_scenarios.sh",
+    "test": "npm run test:all"
   },
   "dependencies": {
-    "ethers": "^5.7.2",
-    "axios": "^1.6.0"
+    "ethers": "^6.8.1",
+    "axios": "^1.6.0",
+    "ws": "^8.14.2"
   },
-  "devDependencies": {},
+  "devDependencies": {
+    "@types/node": "^20.8.0",
+    "typescript": "^5.2.2"
+  },
+  "workspaces": [
+    "smart-contracts",
+    "tooling/faucet",
+    "tooling/explorer"
+  ],
   "keywords": ["supernet", "avalanche", "precompile", "blockchain"],
   "author": "SuperNet Labs",
   "license": "MIT"

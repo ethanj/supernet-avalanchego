@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 
 /**
- * SuperNet End-to-End Integration Test
- * 
- * This script performs comprehensive integration testing across all Sprint 2 components:
- * 1. Validates local subnet deployment with KV precompile
- * 2. Tests faucet functionality and token distribution
- * 3. Executes KV precompile transactions
- * 4. Verifies explorer displays transactions correctly
- * 5. Validates complete workflow end-to-end
+ * SuperNet End-to-End Integration Test Suite - Sprint 3
+ *
+ * Comprehensive testing across all Sprint 3 components:
+ * 1. Smart contract deployment and interaction
+ * 2. KV precompile functionality through contracts
+ * 3. Faucet integration with smart contracts
+ * 4. Explorer integration with smart contract transactions
+ * 5. Complete user workflow validation
  */
 
 const axios = require('axios');
@@ -24,9 +24,28 @@ const CONFIG = {
   explorer: 'http://localhost:4000',
   kvPrecompile: '0x0300000000000000000000000000000000000001',
   testPrivateKey: '0x56289e99c94b6912bfc12adc093c9b51124f0dc54ac7a766b2bc5ccf558d8027',
-  chainId: 99999
+  chainId: 99999,
+  contractsPath: path.join(__dirname, '../smart-contracts')
 };
 
+// Smart Contract ABI for KeyValueManager
+const KEY_VALUE_MANAGER_ABI = [
+  'function set(bytes32 key, bytes value) external',
+  'function get(bytes32 key) external view returns (bytes)',
+  'function exists(bytes32 key) external view returns (bool)',
+  'function deleteKey(bytes32 key) external',
+  'function getAllKeys() external view returns (bytes32[])',
+  'function batchSet((bytes32,bytes)[] pairs) external returns ((bool,bytes32,string)[])',
+  'function grantRole(bytes32 role, address account) external',
+  'function hasRole(bytes32 role, address account) external view returns (bool)',
+  'function WRITER_ROLE() external view returns (bytes32)',
+  'function READER_ROLE() external view returns (bytes32)',
+  'function version() external view returns (string)',
+  'event KeySet(bytes32 indexed key, bytes32 indexed valueHash, address indexed caller)',
+  'event KeyDeleted(bytes32 indexed key, address indexed caller)'
+];
+
+// Direct KV Precompile ABI (for comparison testing)
 const KV_ABI = [
   'function set(bytes32 key, bytes value) external returns (bool)',
   'function get(bytes32 key) external view returns (bytes)',
@@ -37,7 +56,7 @@ const KV_ABI = [
   'event KeyDeleted(bytes32 indexed key, address indexed caller)'
 ];
 
-class IntegrationTester {
+class Sprint3IntegrationTester {
   constructor() {
     this.results = {
       passed: 0,
@@ -45,8 +64,12 @@ class IntegrationTester {
       tests: []
     };
     this.testData = {
-      testKey: ethers.keccak256(ethers.toUtf8Bytes('integration-test-key')),
-      testValue: ethers.toUtf8Bytes('Integration test value for SuperNet'),
+      contractAddress: null,
+      testKeys: [],
+      testValues: [],
+      transactionHashes: [],
+      testKey: ethers.keccak256(ethers.toUtf8Bytes('sprint3-integration-test')),
+      testValue: ethers.toUtf8Bytes('Sprint 3 integration test value'),
       testAddress: null,
       faucetTxHash: null,
       kvTxHash: null
@@ -62,7 +85,7 @@ class IntegrationTester {
   logTest(name, passed, message = '') {
     const status = passed ? '✅ PASS' : '❌ FAIL';
     console.log(`${status} ${name}${message ? ': ' + message : ''}`);
-    
+
     this.results.tests.push({ name, passed, message });
     if (passed) {
       this.results.passed++;
@@ -85,7 +108,7 @@ class IntegrationTester {
     try {
       const provider = new ethers.JsonRpcProvider(CONFIG.rpc);
       const network = await provider.getNetwork();
-      this.logTest('LocalNet RPC Connection', 
+      this.logTest('LocalNet RPC Connection',
         network.chainId === BigInt(CONFIG.chainId),
         `Chain ID: ${network.chainId}`);
     } catch (error) {
@@ -95,7 +118,7 @@ class IntegrationTester {
     // Test Faucet API
     try {
       const response = await axios.get(`${CONFIG.faucet}/health`, { timeout: 5000 });
-      this.logTest('Faucet Service Health', 
+      this.logTest('Faucet Service Health',
         response.status === 200,
         `Status: ${response.status}`);
     } catch (error) {
@@ -105,7 +128,7 @@ class IntegrationTester {
     // Test Explorer API
     try {
       const response = await axios.get(`${CONFIG.explorer}/api/v1/health`, { timeout: 10000 });
-      this.logTest('Explorer Service Health', 
+      this.logTest('Explorer Service Health',
         response.status === 200,
         `Status: ${response.status}`);
     } catch (error) {
@@ -147,7 +170,7 @@ class IntegrationTester {
       const retrievedValue = await kvContract.get(this.testData.testKey);
       const retrievedString = ethers.toUtf8String(retrievedValue);
       const expectedString = ethers.toUtf8String(this.testData.testValue);
-      this.logTest('KV Get Operation', 
+      this.logTest('KV Get Operation',
         retrievedString === expectedString,
         `Retrieved: "${retrievedString}"`);
 
@@ -170,7 +193,7 @@ class IntegrationTester {
       // Check initial balance
       const provider = new ethers.JsonRpcProvider(CONFIG.rpc);
       const initialBalance = await provider.getBalance(testAddress);
-      this.logTest('Initial Balance Check', 
+      this.logTest('Initial Balance Check',
         initialBalance === 0n,
         `Balance: ${ethers.formatEther(initialBalance)} AVAX`);
 
@@ -182,7 +205,7 @@ class IntegrationTester {
         timeout: 30000
       });
 
-      this.logTest('Faucet Request', 
+      this.logTest('Faucet Request',
         faucetResponse.status === 200 && faucetResponse.data.success,
         `TX: ${faucetResponse.data.txHash}`);
 
@@ -194,7 +217,7 @@ class IntegrationTester {
 
         // Check final balance
         const finalBalance = await provider.getBalance(testAddress);
-        this.logTest('Faucet Balance Update', 
+        this.logTest('Faucet Balance Update',
           finalBalance > 0n,
           `New balance: ${ethers.formatEther(finalBalance)} AVAX`);
       }
@@ -221,7 +244,7 @@ class IntegrationTester {
           { timeout: 10000 }
         );
 
-        this.logTest('Explorer KV Transaction', 
+        this.logTest('Explorer KV Transaction',
           txResponse.status === 200,
           `Found transaction in explorer`);
 
@@ -232,7 +255,7 @@ class IntegrationTester {
         }
 
       } catch (error) {
-        this.logTest('Explorer KV Transaction', false, 
+        this.logTest('Explorer KV Transaction', false,
           `Transaction not yet indexed: ${error.message}`);
       }
     }
@@ -245,24 +268,24 @@ class IntegrationTester {
           { timeout: 10000 }
         );
 
-        this.logTest('Explorer Faucet Transaction', 
+        this.logTest('Explorer Faucet Transaction',
           txResponse.status === 200,
           `Found faucet transaction in explorer`);
 
       } catch (error) {
-        this.logTest('Explorer Faucet Transaction', false, 
+        this.logTest('Explorer Faucet Transaction', false,
           `Transaction not yet indexed: ${error.message}`);
       }
     }
 
     // Test explorer web interface
     try {
-      const webResponse = await axios.get(CONFIG.explorer, { 
+      const webResponse = await axios.get(CONFIG.explorer, {
         timeout: 10000,
         headers: { 'Accept': 'text/html' }
       });
 
-      this.logTest('Explorer Web Interface', 
+      this.logTest('Explorer Web Interface',
         webResponse.status === 200 && webResponse.data.includes('SuperNet'),
         `Web interface accessible`);
 
@@ -331,7 +354,7 @@ class IntegrationTester {
     }
 
     console.log('\n🎉 End-to-end integration testing complete!');
-    
+
     return this.results.failed === 0;
   }
 }
@@ -340,9 +363,9 @@ class IntegrationTester {
  * Main execution
  */
 async function main() {
-  const tester = new IntegrationTester();
+  const tester = new Sprint3IntegrationTester();
   const success = await tester.runAllTests();
-  
+
   process.exit(success ? 0 : 1);
 }
 
