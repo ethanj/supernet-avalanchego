@@ -22,11 +22,40 @@ KV_ADDRESS="0x0300000000000000000000000000000000000000"
 # Demo wallet address (for demonstration)
 DEMO_ADDRESS="0x742d35Cc6634C0532925a3b8D4C9db96C4b4d8b"
 
+# Interactive mode flag - can be set to false for non-interactive mode
+INTERACTIVE_MODE=true
+
+# Parse command line arguments
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --non-interactive)
+            INTERACTIVE_MODE=false
+            shift
+            ;;
+        --help)
+            echo "Usage: $0 [--non-interactive] [--help]"
+            echo "  --non-interactive    Run demo without user input (auto-advance with delays)"
+            echo "  --help              Show this help message"
+            exit 0
+            ;;
+        *)
+            echo "Unknown option: $1"
+            echo "Use --help for usage information"
+            exit 1
+            ;;
+    esac
+done
+
 # Helper functions
 demo_step() {
     echo -e "${CYAN}🎬 $1${NC}"
-    echo "Press Enter to continue..."
-    read
+    if [ "$INTERACTIVE_MODE" = true ]; then
+        echo "Press Enter to continue..."
+        read
+    else
+        echo "Continuing in 3 seconds..."
+        sleep 3
+    fi
 }
 
 demo_info() {
@@ -122,7 +151,7 @@ BANNER
         demo_info "Opening explorer in browser..."
         demo_command "xdg-open $EXPLORER_URL"
     else
-        demo_info "Please open $EXPLORER_URL in your browser"
+        demo_info "Please open $EXPLORER_URL in your browser manually"
     fi
 
     demo_step "Step 5: Monitor Performance"

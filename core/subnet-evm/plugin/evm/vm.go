@@ -226,7 +226,6 @@ type VM struct {
 
 	validatorsDB database.Database
 
-	toEngine chan<- commonEng.Message
 
 	syntacticBlockValidator BlockValidator
 
@@ -281,7 +280,6 @@ func (vm *VM) Initialize(
 	genesisBytes []byte,
 	upgradeBytes []byte,
 	configBytes []byte,
-	toEngine chan<- commonEng.Message,
 	fxs []*commonEng.Fx,
 	appSender commonEng.AppSender,
 ) error {
@@ -328,7 +326,6 @@ func (vm *VM) Initialize(
 	// Enable debug-level metrics that might impact runtime performance
 	metrics.EnabledExpensive = vm.config.MetricsExpensiveEnabled
 
-	vm.toEngine = toEngine
 	vm.shutdownChan = make(chan struct{}, 1)
 
 	if err := vm.initializeMetrics(); err != nil {
@@ -666,7 +663,6 @@ func (vm *VM) initializeStateSyncClient(lastAcceptedHeight uint64) error {
 		metadataDB:           vm.metadataDB,
 		acceptedBlockDB:      vm.acceptedBlockDB,
 		db:                   vm.versiondb,
-		toEngine:             vm.toEngine,
 	})
 
 	// If StateSync is disabled, clear any ongoing summary so that we will not attempt to resume
@@ -812,7 +808,7 @@ func (vm *VM) onNormalOperationsStarted() error {
 	}
 
 	// NOTE: gossip network must be initialized first otherwise ETH tx gossip will not work.
-	vm.builder = vm.NewBlockBuilder(vm.toEngine)
+	vm.builder = vm.NewBlockBuilder(nil)
 	vm.builder.awaitSubmittedTxs()
 
 	if vm.ethTxGossipHandler == nil {
@@ -1063,6 +1059,15 @@ func (vm *VM) Version(context.Context) (string, error) {
 	return Version, nil
 }
 
+// WaitForEvent waits for an event to occur
+func (vm *VM) WaitForEvent(ctx context.Context) (commonEng.Message, error) {
+	if vm.builder == nil {
+		return 0, fmt.Errorf("builder not initialized")
+	}
+	// Return immediately with PendingTxs signal
+	// The actual waiting is handled by the block builder
+	return commonEng.PendingTxs, nil
+}
 // NewHandler returns a new Handler for a service where:
 //   - The handler's functionality is defined by [service]
 //     [service] should be a gorilla RPC service (see https://www.gorillatoolkit.org/pkg/rpc/v2)

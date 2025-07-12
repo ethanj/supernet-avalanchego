@@ -1,0 +1,35 @@
+#!/bin/bash
+# SuperNet LocalNet Management Wrapper
+# Simple interface for managing the dynamic localnet
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PYTHON_SCRIPT="$SCRIPT_DIR/scripts/manage_localnet.py"
+
+# Check if Python script exists
+if [ ! -f "$PYTHON_SCRIPT" ]; then
+    echo "Error: Management script not found at $PYTHON_SCRIPT"
+    exit 1
+fi
+
+# Check if uv is available
+if ! command -v uv &> /dev/null; then
+    echo "Error: uv is required but not installed"
+    echo "Install with: curl -LsSf https://astral.sh/uv/install.sh | sh"
+    exit 1
+fi
+
+# Check if dependencies are synced
+if [ ! -f "$SCRIPT_DIR/.venv/pyvenv.cfg" ]; then
+    echo "Setting up Python environment with uv..."
+    cd "$SCRIPT_DIR"
+    uv sync
+    if [ $? -ne 0 ]; then
+        echo "Error: Failed to sync dependencies with uv"
+        echo "Try running: uv sync"
+        exit 1
+    fi
+fi
+
+# Run the Python script using uv
+cd "$SCRIPT_DIR"
+exec uv run python "$PYTHON_SCRIPT" "$@"

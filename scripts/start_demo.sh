@@ -20,6 +20,30 @@ PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 HEALTH_CHECK_TIMEOUT=300  # 5 minutes
 HEALTH_CHECK_INTERVAL=10  # 10 seconds
 
+# Interactive mode flag
+INTERACTIVE_MODE=true
+
+# Parse command line arguments
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --non-interactive)
+            INTERACTIVE_MODE=false
+            shift
+            ;;
+        --help)
+            echo "Usage: $0 [--non-interactive] [--help]"
+            echo "  --non-interactive    Run demo setup without user prompts"
+            echo "  --help              Show this help message"
+            exit 0
+            ;;
+        *)
+            echo "Unknown option: $1"
+            echo "Use --help for usage information"
+            exit 1
+            ;;
+    esac
+done
+
 # Service URLs
 LOCALNET_RPC="http://localhost:9650/ext/bc/C/rpc"
 FAUCET_URL="http://localhost:3000"
@@ -111,11 +135,16 @@ check_prerequisites() {
     if [ ${#busy_ports[@]} -ne 0 ]; then
         log_warning "Some required ports are in use: ${busy_ports[*]}"
         log_info "You may need to stop other services or the demo may fail to start"
-        read -p "Continue anyway? (y/N): " -n 1 -r
-        echo
-        if [[ ! $REPLY =~ ^[Yy]$ ]]; then
-            log_info "Demo startup cancelled"
-            exit 0
+
+        if [ "$INTERACTIVE_MODE" = true ]; then
+            read -p "Continue anyway? (y/N): " -n 1 -r
+            echo
+            if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+                log_info "Demo startup cancelled"
+                exit 0
+            fi
+        else
+            log_info "Running in non-interactive mode, continuing with startup..."
         fi
     fi
 
@@ -401,6 +430,11 @@ main() {
     print_banner
 
     log_info "Starting SuperNet One-Click Demo Stack..."
+
+    if [ "$INTERACTIVE_MODE" = false ]; then
+        log_info "Running in non-interactive mode..."
+    fi
+
     echo ""
 
     # Execute startup sequence

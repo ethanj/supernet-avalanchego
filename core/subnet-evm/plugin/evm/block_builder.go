@@ -60,7 +60,10 @@ func (vm *VM) NewBlockBuilder(notifyBuildBlockChan chan<- commonEng.Message) *bl
 		shutdownWg:           &vm.shutdownWg,
 		notifyBuildBlockChan: notifyBuildBlockChan,
 	}
-	b.handleBlockBuilding()
+	// Only handle block building if we have a notification channel
+	if notifyBuildBlockChan != nil {
+		b.handleBlockBuilding()
+	}
 	return b
 }
 
@@ -112,6 +115,12 @@ func (b *blockBuilder) markBuilding() {
 	if b.buildSent {
 		return
 	}
+
+	// If we don't have a notification channel, skip sending messages
+	if b.notifyBuildBlockChan == nil {
+		return
+	}
+
 	b.buildBlockTimer.Cancel() // Cancel any future attempt from the timer to send a PendingTxs message
 
 	select {

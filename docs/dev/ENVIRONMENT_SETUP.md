@@ -2,6 +2,41 @@
 
 This guide explains how to configure your development environment for SuperNet.
 
+## Prerequisites
+
+### Install Foundry (Required for KV Precompile Testing)
+
+Foundry provides essential tools for blockchain testing:
+
+```bash
+# Install foundryup
+curl -L https://foundry.paradigm.xyz | bash
+
+# Source your shell environment
+source ~/.zshenv  # or ~/.bashrc
+
+# Install Foundry tools (cast, forge, anvil, chisel)
+foundryup
+
+# Verify installation
+cast --version
+```
+
+For detailed Foundry usage, see [FOUNDRY_SETUP.md](FOUNDRY_SETUP.md).
+
+### Install Avalanche CLI (Required for Custom Blockchain)
+
+```bash
+# Install Avalanche CLI
+curl -sSfL https://raw.githubusercontent.com/ava-labs/avalanche-cli/main/scripts/install.sh | sh -s
+
+# Add to PATH (add to ~/.zshrc or ~/.bashrc)
+export PATH=$PATH:~/bin
+
+# Verify installation
+avalanche --version
+```
+
 ## Quick Start
 
 1. **Automated Setup** (Recommended):

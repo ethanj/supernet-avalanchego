@@ -1,0 +1,38 @@
+network:
+  name: supernet-localnet
+  id: local
+  subnet: 172.20.0.0/16
+validators:
+  count: 3
+  base_config:
+    image: avaplatform/avalanchego:v1.13.2
+    network_id: ${SUPERNET_NETWORK_ID:-local}
+    public_ip: ${SUPERNET_PUBLIC_IP:-127.0.0.1}
+    log_level: info
+    db_dir: /root/.avalanchego/db
+    snow_sample_size: 3
+    snow_quorum_size: 2
+    snow_commit_threshold: 20
+    api_metrics_enabled: true
+    http_host: 0.0.0.0
+    http_port: 9650
+    staking_port: 9651
+    healthcheck:
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    restart_policy: unless-stopped
+ports:
+  start_http: 9650
+  start_staking: 9651
+  prometheus: 9090
+volumes:
+  prometheus_retention: 200h
+monitoring:
+  prometheus:
+    image: prom/prometheus:v2.45.0
+    enabled: true
+bootstrap:
+  discovery_timeout: 60
+  max_bootstrap_peers: 4
