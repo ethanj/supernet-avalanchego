@@ -22,18 +22,8 @@
       "maxBlockGasCost": 1000000,
       "blockGasCostStep": 200000
     },
-    "genesisPrecompiles": {
-      "0x0300000000000000000000000000000000000001": {
-        "blockTimestamp": 0,
-        "disable": false,
-        "gasSchedule": {
-          "set": 20000,
-          "get": 5000,
-          "delete": 15000,
-          "exists": 3000,
-          "keys": 10000
-        }
-      }
+    "kvStoreConfig": {
+      "blockTimestamp": 0
     }
   },
   "nonce": "0x0",
