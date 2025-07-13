@@ -116,3 +116,35 @@ test-results.json
 # Temporary build files
 .build/
 .cache/
+
+# Additional entries from current version
+awscpu
+*.exe~
+*.profile
+*logs/
+.vscode*
+*.pb*
+db*
+*cpu[0-9]*
+*mem[0-9]*
+*lock[0-9]*
+*.swp
+*.aux
+*.fdb*
+*.fls
+*.gz
+*.pdf
+.coverage
+bin/
+keys/staker.*
+!*.go
+!*.proto
+scripts/ansible/*inventory.yml
+scripts/.build_image_gopath/
+tests/e2e/e2e.test
+tests/upgrade/upgrade.test
+vendor
+**/testdata
+.direnv
+.envrc.local
+custom_vm.bin
