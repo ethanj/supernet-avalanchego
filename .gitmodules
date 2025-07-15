@@ -1,0 +1,6 @@
+[submodule "core/avalanchego"]
+	path = core/avalanchego
+	url = https://github.com/ethanj/supernet-avalanchego.git
+[submodule "core/subnet-evm"]
+	path = core/subnet-evm
+	url = https://github.com/ethanj/supernet-subnet-evm.git
