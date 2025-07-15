@@ -1,0 +1,46 @@
+services:
+  # Test with C-Chain to verify setup
+  avalanchego-test:
+    build:
+      context: ..
+      dockerfile: debug/Dockerfile.custom-vm
+    container_name: subnet-test-node
+    hostname: avalanchego-test
+    ports:
+      - "9650:9650"
+      - "9651:9651"
+    volumes:
+      - subnet-test-data:/root/.avalanchego
+      - ./genesis-with-kv.json:/tmp/genesis.json:ro
+    environment:
+      - AVAGO_NETWORK_ID=local
+    command:
+      - /avalanchego/build/avalanchego
+      - --network-id=local
+      - --http-host=0.0.0.0
+      - --http-port=9650
+      - --staking-port=9651
+      - --db-dir=/root/.avalanchego/db
+      - --log-level=info
+      - --plugin-dir=/avalanchego/plugins
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9650/ext/info"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks:
+      - subnet-net
+    restart: unless-stopped
+
+volumes:
+  subnet-test-data:
+    driver: local
+
+networks:
+  subnet-net:
+    driver: bridge
+    ipam:
+      driver: default
+      config:
+        - subnet: 172.20.0.0/16

@@ -1,0 +1,119 @@
+version: '3.8'
+
+services:
+  # Node 1 - Bootstrap node
+  node1:
+    build:
+      context: ..
+      dockerfile: debug/Dockerfile.custom-vm
+    container_name: avalanche-node1
+    hostname: node1
+    ports:
+      - "9650:9650"
+      - "9651:9651"
+    volumes:
+      - node1-data:/root/.avalanchego
+      - ./genesis-with-kv.json:/tmp/genesis.json:ro
+    environment:
+      - AVAGO_NETWORK_ID=local
+    command:
+      - /avalanchego/build/avalanchego
+      - --network-id=local
+      - --http-host=0.0.0.0
+      - --http-port=9650
+      - --staking-port=9651
+      - --db-dir=/root/.avalanchego/db
+      - --log-level=info
+      - --plugin-dir=/avalanchego/plugins
+      - --bootstrap-ips=
+      - --bootstrap-ids=
+      - --snow-sample-size=1
+      - --snow-quorum-size=1
+      - --min-validator-stake=1000000000000000000
+      - --min-delegator-stake=1000000000000000000
+      - --min-delegation-fee=20000
+      - --min-stake-duration=24h
+      - --max-stake-duration=8760h
+      - --stake-minting-period=8760h
+      - --api-admin-enabled=true
+      - --api-keystore-enabled=true
+      - --api-metrics-enabled=true
+      - --api-health-enabled=true
+      - --api-info-enabled=true
+      - --whitelisted-subnets=aokacNHiySseGQ7AZzd2zd9bj5BrPdjwWahkBQLHC7jEc2atT
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9650/ext/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks:
+      avalanche-net:
+        ipv4_address: 172.20.0.10
+    restart: unless-stopped
+
+  # Node 2 - Validator node
+  node2:
+    build:
+      context: ..
+      dockerfile: debug/Dockerfile.custom-vm
+    container_name: avalanche-node2
+    hostname: node2
+    ports:
+      - "9660:9650"
+      - "9661:9651"
+    volumes:
+      - node2-data:/root/.avalanchego
+      - ./genesis-with-kv.json:/tmp/genesis.json:ro
+    environment:
+      - AVAGO_NETWORK_ID=local
+    command:
+      - /avalanchego/build/avalanchego
+      - --network-id=local
+      - --http-host=0.0.0.0
+      - --http-port=9650
+      - --staking-port=9651
+      - --db-dir=/root/.avalanchego/db
+      - --log-level=info
+      - --plugin-dir=/avalanchego/plugins
+      - --bootstrap-ips=172.20.0.10:9651
+      - --snow-sample-size=1
+      - --snow-quorum-size=1
+      - --min-validator-stake=1000000000000000000
+      - --min-delegator-stake=1000000000000000000
+      - --min-delegation-fee=20000
+      - --min-stake-duration=24h
+      - --max-stake-duration=8760h
+      - --stake-minting-period=8760h
+      - --api-admin-enabled=true
+      - --api-keystore-enabled=true
+      - --api-metrics-enabled=true
+      - --api-health-enabled=true
+      - --api-info-enabled=true
+      - --whitelisted-subnets=aokacNHiySseGQ7AZzd2zd9bj5BrPdjwWahkBQLHC7jEc2atT
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9650/ext/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks:
+      avalanche-net:
+        ipv4_address: 172.20.0.11
+    restart: unless-stopped
+    depends_on:
+      - node1
+
+volumes:
+  node1-data:
+    driver: local
+  node2-data:
+    driver: local
+
+networks:
+  avalanche-net:
+    driver: bridge
+    ipam:
+      driver: default
+      config:
+        - subnet: 172.20.0.0/16
