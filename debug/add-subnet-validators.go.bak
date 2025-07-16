@@ -22,7 +22,7 @@ func main() {
 	kc := secp256k1fx.NewKeychain(key)
 
 	// Our subnet ID from the investigation
-	subnetIDStr := "ZTf9GMpqJXpZmDGGYX8wbZV3cGAqs4uXufVwtBdmJf5ru8B2X"
+	subnetIDStr := "2W9boARgCWL25z6pMFNtkCfNA5v28VGg9PmBgUJfuKndEdhrvw"
 
 	// Node IDs from the network status
 	nodeIDs := []string{
