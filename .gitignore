@@ -147,4 +147,5 @@ vendor
 **/testdata
 .direnv
 .envrc.local
-custom_vm.bin
+# Binary files
+*.bin
